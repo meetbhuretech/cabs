@@ -1,0 +1,342 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TripType {
+  ONE_WAY
+  ROUND_TRIP
+  LOCAL
+  AIRPORT
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum VehicleCategory {
+  HATCHBACK
+  SEDAN
+  SUV
+  MPV
+  TEMPO_TRAVELLER
+  BUS
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  CNG
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  CLOSED
+}
+
+enum AdminRole {
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+model Vehicle {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  name        String
+  category    VehicleCategory
+  seats       Int
+  luggage     String
+  ac          Boolean         @default(true)
+  fuel        FuelType
+  pricePerKm  Decimal         @db.Decimal(10, 2)
+  minFare     Decimal         @db.Decimal(10, 2)
+  popular     Boolean         @default(false)
+  recommended Boolean         @default(false)
+  imageLabel  String
+  imageUrl    String?
+  description String
+  features    String[]
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  bookings    Booking[]
+
+  @@index([isActive, category])
+}
+
+model Route {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  fromCity      String
+  toCity        String
+  distanceKm    Decimal  @db.Decimal(10, 2)
+  durationText  String
+  notes         String?
+  estimatedToll Decimal  @default(0) @db.Decimal(10, 2)
+  isPopular     Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([fromCity, toCity])
+  @@index([fromCity, toCity, isActive])
+  @@index([isPopular, isActive, sortOrder])
+}
+
+model Booking {
+  id                String        @id @default(cuid())
+  bookingNumber     String        @unique
+  customerName      String
+  customerEmail     String
+  customerPhone     String
+  pickupLocation    String
+  destination       String
+  pickupDate        DateTime      @db.Date
+  pickupTime        String
+  returnDate        DateTime?     @db.Date
+  returnTime        String?
+  tripType          TripType
+  passengers        Int
+  vehicleId         String
+  vehicleName       String
+  distanceKm        Decimal       @db.Decimal(10, 2)
+  pricePerKm        Decimal       @db.Decimal(10, 2)
+  baseFare          Decimal       @db.Decimal(10, 2)
+  driverAllowance   Decimal       @default(0) @db.Decimal(10, 2)
+  tollCharges       Decimal       @default(0) @db.Decimal(10, 2)
+  parkingCharges    Decimal       @default(0) @db.Decimal(10, 2)
+  totalAmount       Decimal       @db.Decimal(10, 2)
+  paymentStatus     PaymentStatus @default(CREATED)
+  bookingStatus     BookingStatus @default(PENDING_PAYMENT)
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?       @unique
+  razorpaySignature String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  vehicle           Vehicle       @relation(fields: [vehicleId], references: [id])
+  payment           Payment?
+
+  @@index([customerEmail])
+  @@index([customerPhone])
+  @@index([bookingStatus, paymentStatus])
+  @@index([createdAt])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  bookingId         String        @unique
+  amount            Decimal       @db.Decimal(10, 2)
+  currency          String        @default("INR")
+  status            PaymentStatus @default(CREATED)
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?       @unique
+  razorpaySignature String?
+  method            String?
+  notes             String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  booking           Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+model ContactInquiry {
+  id        String        @id @default(cuid())
+  name      String
+  email     String?
+  phone     String
+  message   String
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Admin authentication
+// ---------------------------------------------------------------------------
+
+model AdminUser {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         AdminRole      @default(STAFF)
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  lastLoginAt  DateTime?
+  sessions     AdminSession[]
+
+  @@index([role, isActive])
+}
+
+/// Server-side session record. The browser only holds a signed token that
+/// references `id`, so a session can be revoked (logout, deactivation) at any time.
+model AdminSession {
+  id        String    @id @default(cuid())
+  adminId   String
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Operations & website CMS
+// ---------------------------------------------------------------------------
+
+enum LocationType {
+  CITY
+  AREA
+  LANDMARK
+  AIRPORT
+  TOURIST
+  PILGRIMAGE
+  HILL_STATION
+  OTHER
+}
+
+enum DriverStatus {
+  AVAILABLE
+  ON_TRIP
+  OFF_DUTY
+}
+
+enum GalleryAspect {
+  SQUARE
+  WIDE
+  TALL
+}
+
+model Location {
+  id          String       @id @default(cuid())
+  name        String
+  description String?
+  city        String       @default("Surat")
+  state       String       @default("Gujarat")
+  type        LocationType @default(AREA)
+  isPopular   Boolean      @default(false)
+  isActive    Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([isActive, isPopular, sortOrder])
+  @@index([name])
+}
+
+model Driver {
+  id            String       @id @default(cuid())
+  name          String
+  phone         String
+  email         String?
+  licenseNumber String?
+  status        DriverStatus @default(AVAILABLE)
+  notes         String?
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([isActive, status])
+  @@index([phone])
+}
+
+model FleetCategory {
+  id          String          @id @default(cuid())
+  key         VehicleCategory @unique
+  label       String
+  description String          @default("")
+  sortOrder   Int             @default(0)
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model Faq {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  category  String   @default("General")
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  location  String
+  rating    Int      @default(5)
+  quote     String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model GalleryItem {
+  id        String        @id @default(cuid())
+  label     String
+  imageUrl  String
+  aspect    GalleryAspect @default(SQUARE)
+  sortOrder Int           @default(0)
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model ServiceContent {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  shortTitle      String
+  description     String
+  heroTitle       String
+  heroDescription String
+  highlights      String[]
+  idealFor        String[]
+  inclusions      String[]
+  sortOrder       Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

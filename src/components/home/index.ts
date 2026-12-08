@@ -1,0 +1,15 @@
+export { AboutSection } from "./AboutSection";
+export { ContactPreview } from "./ContactPreview";
+export { ContactSection } from "./ContactSection";
+export { CtaSection } from "./CtaSection";
+export { DestinationMarquee } from "./DestinationMarquee";
+export { FaqSection } from "./FaqSection";
+export { Gallery } from "./Gallery";
+export { HeroBooking } from "./HeroBooking";
+export { HowItWorks } from "./HowItWorks";
+export { PopularRoutes } from "./PopularRoutes";
+export { PopularVehicles } from "./PopularVehicles";
+export { ServicesSection } from "./ServicesSection";
+export { TaxiShowcase } from "./TaxiShowcase";
+export { Testimonials } from "./Testimonials";
+export { WhyChooseUs } from "./WhyChooseUs";
