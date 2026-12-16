@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Cloudflare Worker name. OpenNext's WORKER_SELF_REFERENCE
+  // binding fails with code 10143 when this name differs from package.json
+  // ("jrajcab") or from the dashboard project ("cabs").
+  "name": "cabs",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "cabs"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
