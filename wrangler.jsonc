@@ -5,6 +5,8 @@
   // ("jrajcab") or from the dashboard project ("cabs").
   "name": "cabs",
   "main": ".open-next/worker.js",
+  // Dashboard runtime vars/secrets must survive `wrangler deploy`.
+  "keep_vars": true,
   "compatibility_date": "2026-12-16",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
