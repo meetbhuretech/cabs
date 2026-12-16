@@ -25,7 +25,7 @@ export function tripTabToParam(tab: TripTab): TripTypeParam {
   }
 }
 
-export function tripParamToLabel(tripType: TripTypeParam): string {
+export function tripParamToLabel(tripType: TripTypeParam): TripTab {
   switch (tripType) {
     case "one-way":
       return "One Way";

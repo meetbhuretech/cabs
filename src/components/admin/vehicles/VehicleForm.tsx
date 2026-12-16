@@ -310,7 +310,7 @@ export function VehicleForm({ mode, vehicle, notice }: VehicleFormProps) {
             {previewUrl && !removeImage ? (
               <Image
                 src={previewUrl}
-                alt={name || "Vehicle preview"}
+                alt={vehicle?.name || fieldValue(state, "name") || "Vehicle preview"}
                 fill
                 unoptimized={previewUrl.startsWith("blob:")}
                 className="object-cover"
