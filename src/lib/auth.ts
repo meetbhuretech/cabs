@@ -188,37 +188,44 @@ export async function destroyAdminSession(): Promise<void> {
  * expired, or the admin has been deactivated. Memoised per request.
  */
 export const getAdminSession = cache(async (): Promise<SessionAdmin | null> => {
-  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-  const payload = await verifySessionToken(token);
-  if (!payload) return null;
+  try {
+    const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+    const payload = await verifySessionToken(token);
+    if (!payload) return null;
 
-  const session = await prisma.adminSession.findUnique({
-    where: { id: payload.sessionId },
-    select: {
-      expiresAt: true,
-      admin: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-          isActive: true,
+    const session = await prisma.adminSession.findUnique({
+      where: { id: payload.sessionId },
+      select: {
+        expiresAt: true,
+        admin: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            isActive: true,
+          },
         },
       },
-    },
-  });
+    });
 
-  if (
-    !session ||
-    session.expiresAt.getTime() <= Date.now() ||
-    session.admin.id !== payload.adminId ||
-    !session.admin.isActive
-  ) {
+    if (
+      !session ||
+      session.expiresAt.getTime() <= Date.now() ||
+      session.admin.id !== payload.adminId ||
+      !session.admin.isActive
+    ) {
+      return null;
+    }
+
+    const { id, name, email, role } = session.admin;
+    return { id, name, email, role };
+  } catch (error) {
+    // Database / secret failures must not blank the login page (production
+    // has no overlay). Treat the request as logged-out instead.
+    console.error("[admin-session]", error);
     return null;
   }
-
-  const { id, name, email, role } = session.admin;
-  return { id, name, email, role };
 });
 
 // ---------------------------------------------------------------------------
