@@ -1,14 +1,13 @@
 "use server";
 
 import { Prisma } from "@prisma/client";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   adminPrismaErrorMessage,
   logAdminPrismaError,
 } from "@/lib/admin-prisma-error";
 import { requirePermission } from "@/lib/auth";
-import { VEHICLES_CACHE_TAG } from "@/lib/fleet";
 import { prisma } from "@/lib/prisma";
 import { allocateUniqueSlug } from "@/lib/slug";
 import {
@@ -107,7 +106,6 @@ function wantsImageRemoved(formData: FormData): boolean {
 }
 
 function revalidateVehicleSurfaces(vehicleId?: string) {
-  updateTag(VEHICLES_CACHE_TAG);
   revalidatePath("/admin/vehicles");
   revalidatePath("/admin/dashboard");
   revalidatePath("/");

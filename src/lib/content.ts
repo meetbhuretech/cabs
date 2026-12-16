@@ -1,4 +1,3 @@
-import { cacheLife, cacheTag } from "next/cache";
 import { faqs } from "@/data/faqs";
 import { galleryItems } from "@/data/gallery";
 import { defaultLocations } from "@/data/locations";
@@ -23,8 +22,6 @@ import type {
   ServiceItem,
   ServiceSlug,
 } from "@/types";
-
-export const CONTENT_CACHE_TAG = "site-content";
 
 export type ContentSiteSettings = {
   businessPhone: string;
@@ -72,10 +69,6 @@ function mapGalleryAspect(
 }
 
 export async function getContentFaqs(): Promise<FaqItem[]> {
-  "use cache";
-  cacheTag(CONTENT_CACHE_TAG);
-  cacheLife("hours");
-
   try {
     const rows = await prisma.faq.findMany({
       where: { isActive: true },
@@ -97,10 +90,6 @@ export async function getContentFaqs(): Promise<FaqItem[]> {
 export async function getContentTestimonials(): Promise<
   typeof testimonials
 > {
-  "use cache";
-  cacheTag(CONTENT_CACHE_TAG);
-  cacheLife("hours");
-
   try {
     const rows = await prisma.testimonial.findMany({
       where: { isActive: true },
@@ -121,10 +110,6 @@ export async function getContentTestimonials(): Promise<
 }
 
 export async function getContentGallery(): Promise<GalleryItem[]> {
-  "use cache";
-  cacheTag(CONTENT_CACHE_TAG);
-  cacheLife("hours");
-
   try {
     const rows = await prisma.galleryItem.findMany({
       where: { isActive: true },
@@ -144,10 +129,6 @@ export async function getContentGallery(): Promise<GalleryItem[]> {
 }
 
 export async function getContentServices(): Promise<ServiceItem[]> {
-  "use cache";
-  cacheTag(CONTENT_CACHE_TAG);
-  cacheLife("hours");
-
   try {
     const rows = await prisma.serviceContent.findMany({
       where: { isActive: true },
@@ -194,10 +175,6 @@ function mapRouteRow(row: {
 }
 
 export async function getContentPopularRoutes(): Promise<RouteItem[]> {
-  "use cache";
-  cacheTag(CONTENT_CACHE_TAG);
-  cacheLife("hours");
-
   try {
     const popular = await prisma.route.findMany({
       where: { isActive: true, isPopular: true },
@@ -227,10 +204,6 @@ export async function getContentServiceBySlug(
 }
 
 export async function getContentSettings(): Promise<ContentSiteSettings> {
-  "use cache";
-  cacheTag(CONTENT_CACHE_TAG);
-  cacheLife("hours");
-
   const defaults = defaultSiteSettings();
 
   try {
@@ -257,10 +230,6 @@ export async function getContentSettings(): Promise<ContentSiteSettings> {
 
 /** Active pickup / destination places for booking autocomplete. */
 export async function getContentLocations(): Promise<BookingLocation[]> {
-  "use cache";
-  cacheTag(CONTENT_CACHE_TAG);
-  cacheLife("hours");
-
   try {
     const rows = await prisma.location.findMany({
       where: { isActive: true },

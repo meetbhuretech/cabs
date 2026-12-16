@@ -1,8 +1,8 @@
 import { jwtVerify, SignJWT } from "jose";
 
 /**
- * Session token helpers. Deliberately free of Prisma / Node-only imports so the
- * same code can run in `proxy.ts`.
+ * Session token helpers. Deliberately free of Prisma / Node-only imports so
+ * they stay portable outside server modules that touch the database.
  *
  * The cookie holds a signed token that only references a server-side
  * `AdminSession` row. Admin details are always loaded from the database.

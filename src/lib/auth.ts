@@ -2,7 +2,6 @@ import "server-only";
 
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
-import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import {
@@ -189,10 +188,6 @@ export async function destroyAdminSession(): Promise<void> {
  * expired, or the admin has been deactivated. Memoised per request.
  */
 export const getAdminSession = cache(async (): Promise<SessionAdmin | null> => {
-  // JWT expiry checks use the current time. With Cache Components that must not
-  // run during prerender, so wait for a real request first.
-  await connection();
-
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   const payload = await verifySessionToken(token);
   if (!payload) return null;

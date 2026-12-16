@@ -2,9 +2,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
-  serverExternalPackages: ["@prisma/client", ".prisma/client", "jose"],
+  // Cache Components hang on Cloudflare Workers with the current OpenNext
+  // adapter (`@opennextjs/cloudflare` warns they are not fully supported).
+  // Keep data fetching uncached so HTML pages can finish rendering.
+  serverExternalPackages: [
+    "@prisma/client",
+    ".prisma/client",
+    "@prisma/adapter-pg",
+    "pg",
+    "jose",
+  ],
 
   experimental: {
     agentUpgrade: "security",

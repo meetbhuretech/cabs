@@ -1,6 +1,5 @@
 import "server-only";
 
-import { cacheLife, cacheTag } from "next/cache";
 import { vehicles as defaultHomepageVehicles, cabFleet } from "@/data/vehicles";
 import { logDbFallback } from "@/lib/db-fallback";
 import { prisma } from "@/lib/prisma";
@@ -9,8 +8,6 @@ import {
   formatVehicleCategory,
 } from "@/lib/vehicles-shared";
 import type { CabVehicle, VehicleItem } from "@/types";
-
-export const VEHICLES_CACHE_TAG = "vehicles";
 
 export type HomepageVehicle = VehicleItem & { imageUrl?: string | null };
 
@@ -76,10 +73,6 @@ function mapHomepageVehicle(vehicle: {
  * database has no active vehicles yet, so the site keeps working during setup.
  */
 export async function getPublicCabFleet(): Promise<CabVehicle[]> {
-  "use cache";
-  cacheTag(VEHICLES_CACHE_TAG);
-  cacheLife("hours");
-
   try {
     const vehicles = await prisma.vehicle.findMany({
       where: { isActive: true },
@@ -100,10 +93,6 @@ export async function getPublicCabFleet(): Promise<CabVehicle[]> {
  * static marketing defaults (Hatchback, Sedan, Ertiga, …).
  */
 export async function getHomepageVehicles(): Promise<HomepageVehicle[]> {
-  "use cache";
-  cacheTag(VEHICLES_CACHE_TAG);
-  cacheLife("hours");
-
   try {
     const vehicles = await prisma.vehicle.findMany({
       where: { isActive: true, popular: true },

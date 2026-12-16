@@ -1,13 +1,7 @@
+import { cache } from "react";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { PrismaClient } from "@prisma/client";
-
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-  prismaSchemaHash: string | undefined;
-};
-
-/** Bump when schema fields change so a stale Next.js process does not keep an old client. */
-const PRISMA_SCHEMA_HASH = "location-description-v1";
 
 function readCloudflareDatabaseUrl(): string {
   try {
@@ -41,10 +35,15 @@ function createPrismaClient() {
     );
   }
 
+  // Workers cannot reuse a TCP connection across requests. `maxUses: 1`
+  // opens a fresh connection for this request and then discards it.
+  const adapter = new PrismaPg({
+    connectionString: databaseUrl,
+    maxUses: 1,
+  });
+
   return new PrismaClient({
-    datasources: {
-      db: { url: databaseUrl },
-    },
+    adapter,
     log:
       process.env.NODE_ENV === "development"
         ? ["error", "warn"]
@@ -52,25 +51,8 @@ function createPrismaClient() {
   });
 }
 
-function getPrismaClient() {
-  if (
-    process.env.NODE_ENV !== "production" &&
-    globalForPrisma.prisma &&
-    globalForPrisma.prismaSchemaHash !== PRISMA_SCHEMA_HASH
-  ) {
-    void globalForPrisma.prisma.$disconnect().catch(() => undefined);
-    globalForPrisma.prisma = undefined;
-  }
-
-  if (globalForPrisma.prisma) {
-    return globalForPrisma.prisma;
-  }
-
-  const client = createPrismaClient();
-  globalForPrisma.prisma = client;
-  globalForPrisma.prismaSchemaHash = PRISMA_SCHEMA_HASH;
-  return client;
-}
+/** One Prisma client per request. Safe on Cloudflare Workers and Node. */
+const getPrismaClient = cache(createPrismaClient);
 
 export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, property, receiver) {
