@@ -93,6 +93,16 @@ export const defaultLocations: BookingLocation[] = [
     isPopular: true,
   },
   {
+    id: "mumbai",
+    name: "Mumbai",
+    description: "Mumbai, Maharashtra",
+    tag: "City",
+    type: "CITY",
+    city: "Mumbai",
+    state: "Maharashtra",
+    isPopular: true,
+  },
+  {
     id: "surat-airport",
     name: "Surat Airport",
     description: "Surat International Airport (STV), Gujarat",

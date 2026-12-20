@@ -3,6 +3,13 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { PrismaClient } from "@prisma/client";
 
+function isCloudflareWorkersRuntime() {
+  return (
+    typeof navigator !== "undefined" &&
+    navigator.userAgent === "Cloudflare-Workers"
+  );
+}
+
 function readCloudflareDatabaseUrl(): string {
   try {
     const value = getCloudflareContext().env as Record<string, unknown>;
@@ -27,6 +34,32 @@ function readDatabaseUrl(): string {
   return "";
 }
 
+function isTransientDbError(error: unknown): boolean {
+  const text = [
+    error instanceof Error ? error.message : String(error),
+    error instanceof Error && error.cause ? String(error.cause) : "",
+  ].join("\n");
+  return /EAUTHTIMEOUT|08006|ECONNRESET|connection terminated|timeout while waiting|Can't reach database server|P1001|P1017|P2024/i.test(
+    text,
+  );
+}
+
+async function withTransientRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
+  let last: unknown;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      return await run();
+    } catch (error) {
+      last = error;
+      if (!isTransientDbError(error) || attempt === attempts - 1) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400 * 2 ** attempt));
+    }
+  }
+  throw last;
+}
+
 function createPrismaClient() {
   const databaseUrl = readDatabaseUrl();
   if (!databaseUrl) {
@@ -35,29 +68,62 @@ function createPrismaClient() {
     );
   }
 
-  // Workers cannot reuse a TCP connection across requests. `maxUses: 1`
-  // opens a fresh connection for this request and then discards it.
+  const onWorkers = isCloudflareWorkersRuntime();
+  const usesSupabase = /supabase\.(co|com)/i.test(databaseUrl);
+
   const adapter = new PrismaPg({
     connectionString: databaseUrl,
-    maxUses: 1,
+    // Workers cannot keep a TCP socket across requests. Node should reuse the
+    // pool — otherwise every homepage query re-auths to the Sydney pooler and
+    // Supavisor starts returning EAUTHTIMEOUT.
+    max: onWorkers ? 1 : 5,
+    maxUses: onWorkers ? 1 : 7_500,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: onWorkers ? 5_000 : 30_000,
+    allowExitOnIdle: true,
+    keepAlive: true,
+    ssl: usesSupabase ? { rejectUnauthorized: false } : undefined,
   });
 
-  return new PrismaClient({
+  const client = new PrismaClient({
     adapter,
     log:
       process.env.NODE_ENV === "development"
         ? ["error", "warn"]
         : ["error"],
   });
+
+  return client.$extends({
+    query: {
+      async $allOperations({ args, query }) {
+        return withTransientRetry(() => query(args));
+      },
+    },
+  }) as unknown as PrismaClient;
 }
 
-/** One Prisma client per request. Safe on Cloudflare Workers and Node. */
-const getPrismaClient = cache(createPrismaClient);
+/** One Prisma client per Worker request. Node reuses a process-wide pool. */
+const getRequestPrismaClient = cache(createPrismaClient);
+let nodePrisma: PrismaClient | undefined;
+
+function getPrismaClient() {
+  if (isCloudflareWorkersRuntime()) {
+    return getRequestPrismaClient();
+  }
+  nodePrisma ??= createPrismaClient();
+  return nodePrisma;
+}
 
 export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, property, receiver) {
     const client = getPrismaClient();
     const value = Reflect.get(client as object, property, receiver);
-    return typeof value === "function" ? value.bind(client) : value;
+    if (typeof value !== "function") return value;
+    const bound = value.bind(client);
+    if (property === "$transaction") {
+      return (...args: unknown[]) =>
+        withTransientRetry(() => bound(...args) as Promise<unknown>);
+    }
+    return bound;
   },
 });

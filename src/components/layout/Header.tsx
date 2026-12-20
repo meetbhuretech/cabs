@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Menu, Phone, X } from "lucide-react";
 import { Button, Container } from "@/components/ui";
 import { siteConfig } from "@/config/site";
@@ -18,9 +19,18 @@ export function Header() {
       <Container className="flex h-[68px] items-center justify-between gap-4">
         <Link
           href="/"
-          className="font-display shrink-0 text-[1.4rem] font-extrabold tracking-tight text-brand-ink sm:text-[1.45rem]"
+          className="font-display flex shrink-0 items-center gap-2 text-[1.4rem] font-extrabold tracking-tight text-brand-ink sm:text-[1.45rem]"
         >
-          JRaj<span className="text-brand-primary">Cab</span>
+          <Image
+            src="/images/jrajcab-mark.png"
+            alt=""
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-lg"
+          />
+          <span>
+            JRaj<span className="text-brand-primary">Cab</span>
+          </span>
         </Link>
 
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary">

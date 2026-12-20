@@ -7,9 +7,27 @@ function read(name: string): string {
   return process.env[name]?.trim() || "";
 }
 
+/** Public URL of the live Worker. Used when a production build still has localhost. */
+const LIVE_SITE_URL = "https://cabs.meetbhuretech.workers.dev";
+
+function isLocalhostUrl(url: string) {
+  return /localhost|127\.0\.0\.1/i.test(url);
+}
+
 export function getAppUrl() {
-  const url = read("NEXT_PUBLIC_APP_URL") || "http://localhost:3000";
-  return url.replace(/\/$/, "");
+  const url = (read("NEXT_PUBLIC_APP_URL") || "http://localhost:3000").replace(
+    /\/$/,
+    "",
+  );
+
+  // Cloudflare Builds often copy .env, so NEXT_PUBLIC_APP_URL is baked in as
+  // localhost. Sitemap/robots/canonicals then tell crawlers to curl
+  // http://localhost:3000 — which fails from the internet.
+  if (isLocalhostUrl(url) && process.env.NODE_ENV === "production") {
+    return LIVE_SITE_URL;
+  }
+
+  return url;
 }
 
 export function getSiteName() {

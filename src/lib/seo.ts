@@ -8,6 +8,7 @@ type PageSeo = {
   path?: string;
   noIndex?: boolean;
   image?: string;
+  keywords?: string[];
 };
 
 export function absoluteUrl(path = "") {
@@ -22,6 +23,7 @@ export function createPageMetadata({
   path = "",
   noIndex = false,
   image,
+  keywords,
 }: PageSeo): Metadata {
   const siteName = getSiteName() || siteConfig.name;
   const url = absoluteUrl(path);
@@ -31,6 +33,7 @@ export function createPageMetadata({
   return {
     title,
     description,
+    ...(keywords?.length ? { keywords } : {}),
     alternates: {
       canonical: url,
     },

@@ -7,6 +7,9 @@
   "main": ".open-next/worker.js",
   // Dashboard runtime vars/secrets must survive `wrangler deploy`.
   "keep_vars": true,
+  "vars": {
+    "NEXT_PUBLIC_APP_URL": "https://cabs.meetbhuretech.workers.dev"
+  },
   "compatibility_date": "2026-12-16",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
