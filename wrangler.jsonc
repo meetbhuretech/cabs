@@ -14,6 +14,8 @@
     {
       "binding": "HYPERDRIVE",
       "id": "797e198bf77344b8b00da990cdf42598"
+      // Local/CI emulation uses CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE
+      // (copied from DATABASE_URL in scripts/build.mjs). Production uses this Hyperdrive id.
     }
   ],
   "compatibility_date": "2026-12-16",

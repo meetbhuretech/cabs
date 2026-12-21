@@ -91,4 +91,16 @@ export default nextConfig;
 
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
-initOpenNextCloudflareForDev();
+// Wrangler emulates Hyperdrive locally and throws without a connection string
+// (`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`). Skip during
+// `next build` so Cloudflare Workers CI does not start miniflare.
+if (process.env.NODE_ENV === "development") {
+  if (
+    !process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE &&
+    process.env.DATABASE_URL
+  ) {
+    process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE =
+      process.env.DATABASE_URL;
+  }
+  initOpenNextCloudflareForDev();
+}
