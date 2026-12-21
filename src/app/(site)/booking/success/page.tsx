@@ -4,8 +4,9 @@ import { createPageMetadata } from "@/lib/seo";
 import { BookingSuccessClient } from "./BookingSuccessClient";
 
 export const metadata = createPageMetadata({
-  title: "Booking Successful",
-  description: "Your JRajCab booking payment was verified successfully.",
+  title: "Ride Confirmed",
+  description:
+    "Your JRajCab ride is confirmed. Our agent will call you shortly.",
   path: "/booking/success",
 });
 

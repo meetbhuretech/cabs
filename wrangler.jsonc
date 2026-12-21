@@ -8,8 +8,14 @@
   // Dashboard runtime vars/secrets must survive `wrangler deploy`.
   "keep_vars": true,
   "vars": {
-    "NEXT_PUBLIC_APP_URL": "https://cabs.meetbhuretech.workers.dev"
+    "NEXT_PUBLIC_APP_URL": "https://jrajcab.com"
   },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "797e198bf77344b8b00da990cdf42598"
+    }
+  ],
   "compatibility_date": "2026-12-16",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {

@@ -143,15 +143,18 @@ export async function createAdminSession(
   const ttlSeconds = remember ? REMEMBER_TTL_SECONDS : SESSION_TTL_SECONDS;
   const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
-  const [session] = await prisma.$transaction([
-    prisma.adminSession.create({ data: { adminId, expiresAt } }),
-    prisma.adminUser.update({
-      where: { id: adminId },
-      data: { lastLoginAt: new Date() },
-    }),
-    // Opportunistic cleanup so the table does not grow forever.
-    prisma.adminSession.deleteMany({ where: { expiresAt: { lt: new Date() } } }),
-  ]);
+  // Sequential writes — `$transaction` + pg `maxUses: 1` on Cloudflare Workers
+  // often fails after a successful password check.
+  const session = await prisma.adminSession.create({
+    data: { adminId, expiresAt },
+  });
+  await prisma.adminUser.update({
+    where: { id: adminId },
+    data: { lastLoginAt: new Date() },
+  });
+  await prisma.adminSession
+    .deleteMany({ where: { expiresAt: { lt: new Date() } } })
+    .catch(() => undefined);
 
   const token = await signSessionToken(
     { sessionId: session.id, adminId },

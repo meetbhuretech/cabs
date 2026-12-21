@@ -6,7 +6,7 @@ export const faqs: FaqItem[] = [
     category: "Booking",
     question: "How do I book a cab with JRajCab?",
     answer:
-      "Use the booking form on the homepage or call our desk with your pickup point, destination, date and passenger count. We confirm availability and share the next steps. Online payment will be enabled soon.",
+      "Use the booking form on the homepage or call our desk with your pickup point, destination, date and passenger count. After you confirm the ride, our agent will call you to finalise the trip.",
   },
   {
     id: "advance",
@@ -46,9 +46,9 @@ export const faqs: FaqItem[] = [
   {
     id: "payment",
     category: "Pricing",
-    question: "What payment methods will be available?",
+    question: "How do I pay for my ride?",
     answer:
-      "Secure online payment will be added to the booking flow. Until then, our team will guide you on accepted confirmation and payment methods for your trip.",
+      "You do not need to pay online when you book. Confirm the ride on the website and our agent will call you to share payment options and finalise the trip.",
   },
   {
     id: "cancel",

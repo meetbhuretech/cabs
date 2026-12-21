@@ -4,8 +4,9 @@ import { createPageMetadata } from "@/lib/seo";
 import { BookingFailedClient } from "./BookingFailedClient";
 
 export const metadata = createPageMetadata({
-  title: "Payment Failed",
-  description: "Your JRajCab payment was not completed. You can retry securely.",
+  title: "Booking Unsuccessful",
+  description:
+    "We could not complete this JRajCab booking. Our agent can help you confirm the ride.",
   path: "/booking/failed",
 });
 

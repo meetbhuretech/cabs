@@ -19,6 +19,24 @@ export type LoginFormState = {
 
 const GENERIC_ERROR = "Incorrect email or password.";
 
+function loginUnavailableMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/AUTH_SECRET/i.test(message)) {
+    return "Admin sign-in is not configured on production (AUTH_SECRET is missing). Add it under Cloudflare Worker Variables and Secrets.";
+  }
+  if (/DATABASE_URL is not set/i.test(message)) {
+    return "The production database is not configured. Set DATABASE_URL on the Worker to the Supabase session pooler URL.";
+  }
+  if (
+    /EAUTHTIMEOUT|08006|Can't reach database server|P1001|P1017|timeout while waiting/i.test(
+      message,
+    )
+  ) {
+    return "Production cannot reach the database. Use the Supabase session pooler host (aws-0-….pooler.supabase.com), not db.*.supabase.co.";
+  }
+  return "Sign-in is temporarily unavailable. Please try again shortly.";
+}
+
 export async function loginAction(
   _previousState: LoginFormState,
   formData: FormData,
@@ -78,7 +96,7 @@ export async function loginAction(
   } catch (error) {
     console.error("[admin-login]", error);
     return {
-      error: "Sign-in is temporarily unavailable. Please try again shortly.",
+      error: loginUnavailableMessage(error),
       email,
     };
   }

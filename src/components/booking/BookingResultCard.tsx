@@ -50,7 +50,7 @@ export function BookingResultCard({
               tone === "success" ? "text-brand-success" : "text-red-600"
             }`}
           >
-            {tone === "success" ? "Booking confirmed" : "Payment unsuccessful"}
+            {tone === "success" ? "Ride confirmed" : "Booking unsuccessful"}
           </p>
           <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-brand-navy sm:text-3xl">
             {title}
@@ -74,9 +74,10 @@ export function BookingResultCard({
                 label="Date & time"
                 value={`${booking.pickupDate} · ${booking.pickupTime}`}
               />
-              <Info label="Amount" value={formatMoney(booking.totalAmount)} />
-              <Info label="Booking status" value={booking.bookingStatus} />
-              <Info label="Payment status" value={booking.paymentStatus} />
+              <Info
+                label="Estimated fare"
+                value={formatMoney(booking.totalAmount)}
+              />
             </dl>
           )}
 

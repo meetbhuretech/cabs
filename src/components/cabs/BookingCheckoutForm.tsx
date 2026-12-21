@@ -4,9 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ContactActions } from "@/components/communication/ContactActions";
 import { Button, Input } from "@/components/ui";
-import { siteConfig } from "@/config/site";
 import { tripParamToLabel } from "@/lib/cabs";
-import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import type { CabSearchParams, CabVehicle } from "@/types";
 
 type BookingCheckoutFormProps = {
@@ -20,18 +18,6 @@ type CreateBookingResponse = {
   success: true;
   data: {
     booking: { id: string; bookingNumber: string; totalAmount: number };
-  };
-};
-type CreateOrderResponse = {
-  success: true;
-  data: {
-    bookingId: string;
-    bookingNumber: string;
-    orderId: string;
-    amount: number;
-    currency: string;
-    keyId: string;
-    prefill: { name: string; email: string; contact: string };
   };
 };
 
@@ -100,86 +86,11 @@ export function BookingCheckoutForm({
         );
       }
 
-      const bookingId = bookingJson.data.booking.id;
-      const bookingNumber = bookingJson.data.booking.bookingNumber;
-
-      const orderRes = await fetch("/api/payment/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId }),
-      });
-
-      const orderJson = (await orderRes.json()) as CreateOrderResponse | ApiError;
-      if (!orderRes.ok || !orderJson.success) {
-        throw new Error(
-          !orderJson.success
-            ? orderJson.error || "Unable to start payment."
-            : "Unable to start payment.",
-        );
-      }
-
-      const order = orderJson.data;
-
-      await openRazorpayCheckout({
-        key: order.keyId,
-        amount: order.amount,
-        currency: order.currency,
-        name: siteConfig.name,
-        description: `${cab.name} · ${search.from} → ${search.to}`,
-        order_id: order.orderId,
-        prefill: order.prefill,
-        notes: {
-          bookingId,
-          bookingNumber,
-        },
-        theme: { color: "#0B5ED7" },
-        modal: {
-          ondismiss: () => {
-            setSubmitting(false);
-            router.push(
-              `/booking/failed?bookingNumber=${encodeURIComponent(bookingNumber)}&reason=dismissed`,
-            );
-          },
-        },
-        handler: async (response) => {
-          try {
-            const verifyRes = await fetch("/api/payment/verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                bookingId,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              }),
-            });
-
-            const verifyJson = (await verifyRes.json()) as
-              | { success: true }
-              | ApiError;
-
-            if (!verifyRes.ok || !verifyJson.success) {
-              throw new Error(
-                !verifyJson.success
-                  ? verifyJson.error || "Payment verification failed."
-                  : "Payment verification failed.",
-              );
-            }
-
-            router.push(
-              `/booking/success?bookingNumber=${encodeURIComponent(bookingNumber)}`,
-            );
-          } catch (verifyError) {
-            const message =
-              verifyError instanceof Error
-                ? verifyError.message
-                : "Payment verification failed.";
-            router.push(
-              `/booking/failed?bookingNumber=${encodeURIComponent(bookingNumber)}&reason=${encodeURIComponent(message)}`,
-            );
-          }
-        },
-      });
+      router.push(
+        `/booking/success?bookingNumber=${encodeURIComponent(
+          bookingJson.data.booking.bookingNumber,
+        )}`,
+      );
     } catch (err) {
       setSubmitting(false);
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -194,8 +105,9 @@ export function BookingCheckoutForm({
           {search.from} → {search.to} · {tripParamToLabel(search.tripType)} ·{" "}
           {search.passengers} passenger{search.passengers === "1" ? "" : "s"}
         </p>
-        <p className="mt-1 text-xs text-brand-muted">
-          Fare is calculated securely on the server after you continue to payment.
+        <p className="mt-2 text-sm font-medium text-brand-navy">
+          Ride confirmed after you submit. Our agent will call you to finalise
+          the trip.
         </p>
       </div>
 
@@ -255,7 +167,7 @@ export function BookingCheckoutForm({
           fullWidth
           disabled={submitting}
         >
-          {submitting ? "Processing…" : "Pay & Confirm"}
+          {submitting ? "Confirming ride…" : "Confirm Ride"}
         </Button>
       </div>
 

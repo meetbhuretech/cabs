@@ -23,11 +23,11 @@ export const howItWorksSteps: StepItem[] = [
       "Share pickup point, passenger count and contact information so we can confirm your booking.",
   },
   {
-    id: "pay",
+    id: "confirm",
     step: 4,
-    title: "Pay Securely",
+    title: "Ride Confirmed",
     description:
-      "Complete payment through a secure checkout once online booking is enabled for your trip.",
+      "Submit your details to confirm the ride. Our agent will call you to share driver details and finalise the trip.",
   },
   {
     id: "ride",

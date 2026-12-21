@@ -5,6 +5,7 @@ import {
 } from "@/lib/booking";
 import { toErrorResponse } from "@/lib/api-errors";
 import { assertNoSecretsInPayload } from "@/lib/env";
+import { notifyBookingConfirmed } from "@/lib/notifications";
 
 export async function POST(request: Request) {
   try {
@@ -36,7 +37,10 @@ export async function POST(request: Request) {
       delete unsafe.razorpaySignature;
     }
 
-    const { booking, pricing } = await createBooking(body);
+    const { booking, pricing, created } = await createBooking(body);
+    if (created) {
+      void notifyBookingConfirmed(booking);
+    }
     const payload = {
       success: true,
       data: {

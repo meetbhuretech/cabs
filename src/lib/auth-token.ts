@@ -1,4 +1,5 @@
 import { jwtVerify, SignJWT } from "jose";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 /**
  * Session token helpers. Deliberately free of Prisma / Node-only imports so
@@ -8,12 +9,11 @@ import { jwtVerify, SignJWT } from "jose";
  * `AdminSession` row. Admin details are always loaded from the database.
  */
 
-const isProduction = process.env.NODE_ENV === "production";
-
-/** `__Host-` pins the cookie to this exact host, Secure, Path=/ and no Domain. */
-export const SESSION_COOKIE_NAME = isProduction
-  ? "__Host-jrc_admin_session"
-  : "jrc_admin_session";
+/**
+ * Same cookie name in dev and production. `__Host-` was rejected on the
+ * Cloudflare Worker (login succeeded in the DB, then cookies().set threw).
+ */
+export const SESSION_COOKIE_NAME = "jrc_admin_session";
 
 /** Session lifetime without "Remember me": 12 hours (cookie ends with the browser session). */
 export const SESSION_TTL_SECONDS = 60 * 60 * 12;
@@ -29,8 +29,21 @@ export type SessionTokenPayload = {
   adminId: string;
 };
 
+function readAuthSecret(): string {
+  const fromProcess = process.env.AUTH_SECRET?.trim() ?? "";
+  if (fromProcess) return fromProcess;
+
+  try {
+    const value = (getCloudflareContext().env as Record<string, unknown>)
+      .AUTH_SECRET;
+    return typeof value === "string" ? value.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
 function getSecretKey(): Uint8Array {
-  const secret = process.env.AUTH_SECRET?.trim();
+  const secret = readAuthSecret();
   if (!secret || secret.length < 32) {
     throw new Error(
       "AUTH_SECRET is missing or too short. Set a random value of at least 32 characters.",

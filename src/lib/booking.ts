@@ -122,6 +122,7 @@ async function resolveDistanceKm(input: {
 export type CreatedBookingResult = {
   booking: Booking;
   pricing: ReturnType<typeof calculateBookingPrice>;
+  created: boolean;
 };
 
 export async function createBooking(
@@ -188,7 +189,7 @@ export async function createBooking(
       pickupTime: input.pickupTime,
       vehicleId: vehicle.id,
       tripType,
-      bookingStatus: "PENDING_PAYMENT",
+      bookingStatus: { in: ["PENDING_PAYMENT", "CONFIRMED"] },
       paymentStatus: { in: ["CREATED", "PENDING", "FAILED"] },
       createdAt: { gte: duplicateWindowStart },
     },
@@ -198,6 +199,7 @@ export async function createBooking(
   if (existingPending) {
     return {
       booking: existingPending,
+      created: false,
       pricing: {
         distanceKm: Number(existingPending.distanceKm),
         pricePerKm: Number(existingPending.pricePerKm),
@@ -242,7 +244,7 @@ export async function createBooking(
           parkingCharges: new Prisma.Decimal(pricing.parkingCharges),
           totalAmount: new Prisma.Decimal(pricing.totalAmount),
           paymentStatus: "CREATED",
-          bookingStatus: "PENDING_PAYMENT",
+          bookingStatus: "CONFIRMED",
         },
       });
 
@@ -258,7 +260,7 @@ export async function createBooking(
       return created;
     });
 
-    return { booking, pricing };
+    return { booking, pricing, created: true };
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

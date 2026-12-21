@@ -94,7 +94,7 @@ export function BookingSuccessClient() {
         title="Booking details unavailable"
         description={
           state.message ||
-          "We could not find this booking. Please contact support with your payment reference."
+          "We could not find this booking. Please contact support with your booking number."
         }
         secondaryAction={{ href: "/contact", label: "Contact Support" }}
         primaryAction={{ href: "/", label: "Back to Home" }}
@@ -103,21 +103,16 @@ export function BookingSuccessClient() {
   }
 
   const booking = state.booking;
-  const confirmed =
-    booking.bookingStatus === "CONFIRMED" && booking.paymentStatus === "PAID";
+  const confirmed = booking.bookingStatus === "CONFIRMED";
 
   return (
     <BookingResultCard
       tone={confirmed ? "success" : "failed"}
-      title={
-        confirmed
-          ? "Payment verified successfully"
-          : "Booking is not confirmed yet"
-      }
+      title={confirmed ? "Ride confirmed" : "Booking is not confirmed yet"}
       description={
         confirmed
-          ? "Your cab booking is confirmed. Keep this booking number handy for pickup coordination."
-          : "Payment may still be processing. If money was deducted, it will be confirmed shortly or you can contact support."
+          ? "Your ride is confirmed. Our agent will call you shortly to share driver details and finalise the trip."
+          : "We have your request. If you need help right away, contact our booking desk."
       }
       booking={booking}
       primaryAction={{ href: "/", label: "Back to Home" }}

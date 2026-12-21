@@ -4,7 +4,7 @@ import { serializeBooking } from "@/lib/booking";
 
 /**
  * Fire-and-forget booking emails.
- * Never throws — payment confirmation must not depend on email delivery.
+ * Never throws — booking confirmation must not depend on email delivery.
  */
 export async function notifyBookingConfirmed(booking: Booking) {
   try {

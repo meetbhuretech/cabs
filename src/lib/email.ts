@@ -118,8 +118,7 @@ function bookingDetailsTable(details: BookingEmailDetails) {
     ${detailRow("Time", details.pickupTime)}
     ${detailRow("Vehicle", details.vehicleName)}
     ${detailRow("Passengers", String(details.passengers))}
-    ${detailRow("Amount", formatMoney(details.totalAmount))}
-    ${detailRow("Payment Status", details.paymentStatus)}
+    ${detailRow("Estimated fare", formatMoney(details.totalAmount))}
   </table>`;
 }
 
@@ -131,7 +130,7 @@ export function buildCustomerBookingConfirmationHtml(details: BookingEmailDetail
         Hi ${escapeHtml(details.customerName)},
       </p>
       <p style="margin:0;font-size:14px;line-height:1.6;color:#475569;">
-        Your cab booking with ${escapeHtml(siteConfig.name)} is confirmed. Please keep this booking number handy for pickup coordination.
+        Your ride with ${escapeHtml(siteConfig.name)} is confirmed. Our agent will call you shortly to share driver details and finalise the trip. Keep this booking number handy.
       </p>
       ${bookingDetailsTable(details)}
       <p style="margin:18px 0 0;font-size:14px;line-height:1.6;color:#475569;">
@@ -146,7 +145,7 @@ export function buildAdminNewBookingHtml(details: BookingEmailDetails) {
     "New Booking Notification",
     `
       <p style="margin:0;font-size:14px;line-height:1.6;color:#475569;">
-        A new paid booking has been confirmed on ${escapeHtml(siteConfig.name)}.
+        A new ride has been confirmed on ${escapeHtml(siteConfig.name)}. Our agent should call the customer to finalise the trip.
       </p>
       ${bookingDetailsTable(details)}
     `,
@@ -223,7 +222,7 @@ async function sendEmailSafe(input: {
 }
 
 /**
- * Sends booking emails after successful payment.
+ * Sends booking emails after a ride is confirmed.
  * Failures are logged only — they must never cancel a confirmed booking.
  */
 export async function sendBookingConfirmationEmails(

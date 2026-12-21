@@ -13,6 +13,16 @@ function isCloudflareWorkersRuntime() {
 function readCloudflareDatabaseUrl(): string {
   try {
     const value = getCloudflareContext().env as Record<string, unknown>;
+    const hyperdrive = value.HYPERDRIVE as
+      | { connectionString?: string }
+      | undefined;
+    if (
+      hyperdrive &&
+      typeof hyperdrive.connectionString === "string" &&
+      hyperdrive.connectionString.trim()
+    ) {
+      return hyperdrive.connectionString.trim();
+    }
     const databaseUrl = value.DATABASE_URL;
     return typeof databaseUrl === "string" ? databaseUrl.trim() : "";
   } catch {
@@ -22,16 +32,13 @@ function readCloudflareDatabaseUrl(): string {
 }
 
 function readDatabaseUrl(): string {
-  const fromProcess = process.env.DATABASE_URL?.trim() ?? "";
-  if (fromProcess) return fromProcess;
-
   const fromCloudflare = readCloudflareDatabaseUrl();
   if (fromCloudflare) {
     process.env.DATABASE_URL = fromCloudflare;
     return fromCloudflare;
   }
 
-  return "";
+  return process.env.DATABASE_URL?.trim() ?? "";
 }
 
 function isTransientDbError(error: unknown): boolean {
@@ -81,7 +88,8 @@ function createPrismaClient() {
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: onWorkers ? 5_000 : 30_000,
     allowExitOnIdle: true,
-    keepAlive: true,
+    // workerd's net.Socket.setKeepAlive is unreliable and can fail the first query.
+    keepAlive: onWorkers ? false : true,
     ssl: usesSupabase ? { rejectUnauthorized: false } : undefined,
   });
 
