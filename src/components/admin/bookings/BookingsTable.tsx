@@ -1,13 +1,22 @@
 import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
+import { deleteBookingAction } from "@/app/admin/(panel)/bookings/actions";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { BookingStatusSelect } from "@/components/admin/bookings/BookingStatusSelect";
+import { AdminDeleteButton } from "@/components/admin/shared/AdminDeleteButton";
 import { formatCalendarDate, formatCurrencyInr } from "@/lib/format";
 import type { AdminBookingListItem } from "@/lib/bookings-admin";
 import type { AdminTableColumn } from "@/types/admin";
 
-export function BookingsTable({ bookings }: { bookings: AdminBookingListItem[] }) {
+export function BookingsTable({
+  bookings,
+  canManage,
+}: {
+  bookings: AdminBookingListItem[];
+  canManage: boolean;
+}) {
   const columns: AdminTableColumn<AdminBookingListItem>[] = [
     {
       key: "number",
@@ -19,12 +28,84 @@ export function BookingsTable({ bookings }: { bookings: AdminBookingListItem[] }
         </Link>
       ),
     },
-    { key: "customer", header: "Customer", cell: (r) => r.customerName },
-    { key: "route", header: "Route", cell: (r) => `${r.pickupLocation} → ${r.destination}` },
-    { key: "date", header: "Pickup", cell: (r) => formatCalendarDate(r.pickupDate) },
-    { key: "amount", header: "Amount", align: "right", cell: (r) => formatCurrencyInr(r.totalAmount) },
-    { key: "pay", header: "Payment", cell: (r) => <StatusBadge status={r.paymentStatus} /> },
-    { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.bookingStatus} /> },
+    {
+      key: "customer",
+      header: "Customer",
+      cell: (r) => <span className="font-medium">{r.customerName}</span>,
+    },
+    {
+      key: "route",
+      header: "Route",
+      cell: (r) => (
+        <span className="text-[#475569]">
+          {r.pickupLocation} → {r.destination}
+        </span>
+      ),
+    },
+    {
+      key: "date",
+      header: "Pickup",
+      cell: (r) => (
+        <span className="whitespace-nowrap text-[#475569]">
+          {formatCalendarDate(r.pickupDate)}
+        </span>
+      ),
+    },
+    {
+      key: "amount",
+      header: "Amount",
+      align: "right",
+      cell: (r) => (
+        <span className="font-semibold tabular-nums">
+          {formatCurrencyInr(r.totalAmount)}
+        </span>
+      ),
+    },
+    {
+      key: "pay",
+      header: "Payment",
+      cell: (r) =>
+        canManage ? (
+          <BookingStatusSelect
+            id={r.id}
+            bookingStatus={r.bookingStatus}
+            paymentStatus={r.paymentStatus}
+            field="paymentStatus"
+          />
+        ) : (
+          <StatusBadge status={r.paymentStatus} />
+        ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (r) =>
+        canManage ? (
+          <BookingStatusSelect
+            id={r.id}
+            bookingStatus={r.bookingStatus}
+            paymentStatus={r.paymentStatus}
+            field="bookingStatus"
+          />
+        ) : (
+          <StatusBadge status={r.bookingStatus} />
+        ),
+    },
+    {
+      key: "actions",
+      header: "",
+      cell: (r) =>
+        canManage ? (
+          <AdminDeleteButton
+            title={`Delete ${r.bookingNumber}?`}
+            description="The booking and its payment record will be removed. This cannot be undone."
+            buttonLabel="Delete"
+            size="sm"
+            variant="ghost"
+            onDelete={deleteBookingAction.bind(null, r.id)}
+          />
+        ) : null,
+    },
   ];
   return (
     <AdminTable

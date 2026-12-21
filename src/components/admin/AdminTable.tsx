@@ -45,9 +45,12 @@ export function AdminTable<T>({
   caption,
   tableFrom = "md",
 }: AdminTableProps<T>) {
+  const tableShellClass =
+    "min-w-0 overflow-x-auto overflow-y-visible rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
+
   if (loading) {
     return (
-      <div className="space-y-3 p-4" role="status" aria-label="Loading table">
+      <div className={cn(tableShellClass, "space-y-3 p-4")} role="status" aria-label="Loading table">
         {Array.from({ length: 5 }).map((_, index) => (
           <Skeleton key={index} className="h-10 w-full" />
         ))}
@@ -57,7 +60,9 @@ export function AdminTable<T>({
 
   if (rows.length === 0) {
     return (
-      <>{empty ?? <EmptyState title="Nothing to show yet" />}</>
+      <div className={tableShellClass}>
+        {empty ?? <EmptyState title="Nothing to show yet" />}
+      </div>
     );
   }
 
@@ -66,17 +71,17 @@ export function AdminTable<T>({
 
   return (
     <>
-      <div className={showTableClasses[tableFrom]}>
+      <div className={cn(showTableClasses[tableFrom], tableShellClass)}>
         <table className="w-full text-left text-sm">
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold tracking-wide text-[#64748B] uppercase">
+            <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold tracking-wide text-[#64748B] uppercase">
               {columns.map((column) => (
                 <th
                   key={column.key}
                   scope="col"
                   className={cn(
-                    "px-3 py-3 font-semibold whitespace-nowrap",
+                    "px-4 py-3 font-semibold whitespace-nowrap",
                     column.align === "right" && "text-right",
                     column.className,
                   )}
@@ -88,12 +93,15 @@ export function AdminTable<T>({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((row) => (
-              <tr key={getRowKey(row)} className="hover:bg-slate-50/60">
+              <tr
+                key={getRowKey(row)}
+                className="transition-colors hover:bg-slate-50/80"
+              >
                 {columns.map((column) => (
                   <td
                     key={column.key}
                     className={cn(
-                      "px-3 py-3 align-middle text-[#0F172A]",
+                      "px-4 py-3.5 align-middle text-[#0F172A]",
                       column.align === "right" && "text-right tabular-nums",
                       column.className,
                     )}
@@ -109,20 +117,33 @@ export function AdminTable<T>({
 
       <ul
         className={cn(
-          "grid gap-px bg-slate-100 sm:grid-cols-2",
+          "grid grid-cols-1 gap-3",
           hideCardsClasses[tableFrom],
         )}
       >
         {rows.map((row) => (
-          <li key={getRowKey(row)} className="min-w-0 space-y-3 bg-white p-4">
+          <li
+            key={getRowKey(row)}
+            className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+          >
             <div className="min-w-0 font-semibold break-words text-[#0F172A]">
               {primaryColumn.cell(row)}
             </div>
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+            <dl className="space-y-2.5 text-sm">
               {detailColumns.map((column) => (
-                <div key={column.key} className="contents">
-                  <dt className="text-[#64748B]">{column.header}</dt>
-                  <dd className="min-w-0 text-right break-words text-[#0F172A]">
+                <div
+                  key={column.key}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <dt className="shrink-0 text-xs font-medium text-[#64748B]">
+                    {column.header || <span className="sr-only">Actions</span>}
+                  </dt>
+                  <dd
+                    className={cn(
+                      "min-w-0 max-w-[75%] text-right break-words text-[#0F172A]",
+                      column.align === "right" && "tabular-nums",
+                    )}
+                  >
                     {column.cell(row)}
                   </dd>
                 </div>

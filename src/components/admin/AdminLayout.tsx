@@ -44,7 +44,7 @@ export function AdminLayout({
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 min-h-0 lg:flex lg:flex-col">
         <AdminSidebar admin={admin} />
       </aside>
 
@@ -79,7 +79,9 @@ export function AdminLayout({
           menuOpen={drawerOpen}
           onMenuClick={() => setDrawerOpen(true)}
         />
-        <main className="min-w-0 flex-1 p-3 sm:p-6 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 overflow-x-clip p-3 sm:p-6 lg:p-8">
+          {children}
+        </main>
       </div>
     </div>
   );

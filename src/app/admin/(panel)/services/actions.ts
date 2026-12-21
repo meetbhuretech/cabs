@@ -54,3 +54,19 @@ export async function updateServiceContentAction(id: string, _p: ServiceContentF
   revalidatePath("/admin/services");
   redirect(`/admin/services/${id}/edit?saved=1`);
 }
+
+export async function toggleServiceContentAction(id: string) {
+  await requirePermission("content:manage");
+  const row = await prisma.serviceContent.findUnique({
+    where: { id },
+    select: { isActive: true },
+  });
+  if (!row) return { ok: false as const, error: "Not found." };
+  await prisma.serviceContent.update({
+    where: { id },
+    data: { isActive: !row.isActive },
+  });
+  revalidateSiteContent();
+  revalidatePath("/admin/services");
+  return { ok: true as const, isActive: !row.isActive };
+}

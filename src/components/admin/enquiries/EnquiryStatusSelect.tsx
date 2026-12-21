@@ -1,31 +1,31 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useActionState } from "react";
 import { updateEnquiryStatusAction } from "@/app/admin/(panel)/enquiries/actions";
+import { AdminStatusSelect } from "@/components/admin/shared/AdminStatusSelect";
 import type { InquiryStatus } from "@prisma/client";
 
+const ENQUIRY_STATUSES = ["NEW", "IN_PROGRESS", "CLOSED"] as const;
+
 export function EnquiryStatusSelect({ id, status }: { id: string; status: InquiryStatus }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [state, formAction, pending] = useActionState(
+    updateEnquiryStatusAction.bind(null, id),
+    {} as { error?: string },
+  );
+
   return (
-    <select
-      name="status"
-      defaultValue={status}
-      disabled={pending}
-      className="h-9 rounded-lg border px-2 text-sm"
-      onChange={(event) => {
-        const formData = new FormData();
-        formData.set("status", event.target.value);
-        startTransition(async () => {
-          await updateEnquiryStatusAction(id, formData);
-          router.refresh();
-        });
-      }}
-    >
-      {(["NEW", "IN_PROGRESS", "CLOSED"] as const).map((s) => (
-        <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
-      ))}
-    </select>
+    <form action={formAction} className="flex min-w-0 flex-col items-stretch sm:items-end">
+      <AdminStatusSelect
+        name="status"
+        value={status}
+        options={ENQUIRY_STATUSES}
+        disabled={pending}
+        submitOnChange
+        className="w-full sm:w-auto"
+      />
+      {state.error ? (
+        <p className="mt-1 text-xs text-[#DC2626]">{state.error}</p>
+      ) : null}
+    </form>
   );
 }

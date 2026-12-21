@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import type { BookingStatus, PaymentStatus } from "@prisma/client";
 import { Suspense } from "react";
+import { Plus } from "lucide-react";
 import { AccessDenied } from "@/components/admin/AccessDenied";
 import { AdminButton } from "@/components/admin/AdminButton";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { LoadingState } from "@/components/admin/LoadingState";
+import {
+  adminFilterBarClass,
+  adminFilterInputClass,
+  adminFilterSelectClass,
+} from "@/components/admin/shared/form-ui";
 import { BookingsTable } from "@/components/admin/bookings/BookingsTable";
 import { requireAdmin } from "@/lib/auth";
+import { getStatusLabel } from "@/lib/admin-status";
 import { listAdminBookings } from "@/lib/bookings-admin";
 import { can } from "@/lib/permissions";
 
@@ -28,22 +35,37 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/booki
     bookingStatus: bookingStatus === "all" ? "all" : (bookingStatus as BookingStatus),
     paymentStatus: paymentStatus === "all" ? "all" : (paymentStatus as PaymentStatus),
   });
+  const canManage = can(admin.role, "bookings:manage");
   return (
     <>
-      <AdminPageHeader title="Bookings" description="All customer trip requests and payments." />
-      <form method="get" className="mb-4 grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-[1fr_auto_auto_auto]">
-        <input name="q" defaultValue={q} placeholder="Search booking, name, email, phone" className="h-10 rounded-lg border px-3 text-sm" />
-        <select name="bookingStatus" defaultValue={bookingStatus} className="h-10 rounded-lg border px-3 text-sm">
+      <AdminPageHeader
+        title="Bookings"
+        description="All customer trip requests. Update status, add a desk booking, or delete a record."
+        actions={
+          canManage ? (
+            <AdminButton href="/admin/bookings/new" leftIcon={<Plus className="h-4 w-4" />}>
+              Add Booking
+            </AdminButton>
+          ) : undefined
+        }
+      />
+      <form method="get" className={adminFilterBarClass}>
+        <input name="q" defaultValue={q} placeholder="Search booking, name, email, phone" className={adminFilterInputClass} />
+        <select name="bookingStatus" defaultValue={bookingStatus} className={adminFilterSelectClass}>
           <option value="all">All booking statuses</option>
-          {["PENDING_PAYMENT", "CONFIRMED", "CANCELLED", "COMPLETED"].map((s) => <option key={s} value={s}>{s}</option>)}
+          {["PENDING_PAYMENT", "CONFIRMED", "CANCELLED", "COMPLETED"].map((s) => (
+            <option key={s} value={s}>{getStatusLabel(s)}</option>
+          ))}
         </select>
-        <select name="paymentStatus" defaultValue={paymentStatus} className="h-10 rounded-lg border px-3 text-sm">
+        <select name="paymentStatus" defaultValue={paymentStatus} className={adminFilterSelectClass}>
           <option value="all">All payment statuses</option>
-          {["CREATED", "PENDING", "PAID", "FAILED", "REFUNDED"].map((s) => <option key={s} value={s}>{s}</option>)}
+          {["CREATED", "PENDING", "PAID", "FAILED", "REFUNDED"].map((s) => (
+            <option key={s} value={s}>{getStatusLabel(s)}</option>
+          ))}
         </select>
-        <AdminButton type="submit" variant="outline">Filter</AdminButton>
+        <AdminButton type="submit" variant="outline" className="w-full sm:w-auto">Filter</AdminButton>
       </form>
-      <div className="rounded-xl border bg-white"><BookingsTable bookings={bookings} /></div>
+      <BookingsTable bookings={bookings} canManage={canManage} />
     </>
   );
 }

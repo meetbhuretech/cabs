@@ -493,3 +493,78 @@ export const bookingStatusUpdateSchema = z.object({
 export const inquiryStatusUpdateSchema = z.object({
   status: z.enum(["NEW", "IN_PROGRESS", "CLOSED"]),
 });
+
+export const paymentStatusUpdateSchema = z.object({
+  status: z.enum(["CREATED", "PENDING", "PAID", "FAILED", "REFUNDED"]),
+});
+
+export const adminBookingDetailsSchema = z
+  .object({
+    customerName: z
+      .string()
+      .trim()
+      .min(2, "Customer name is required.")
+      .max(100, "Customer name is too long."),
+    customerEmail: z
+      .string()
+      .trim()
+      .email("Enter a valid email address.")
+      .max(160),
+    customerPhone: indianPhoneSchema,
+    pickupLocation: z
+      .string()
+      .trim()
+      .min(2, "Pickup location is required.")
+      .max(200),
+    destination: z
+      .string()
+      .trim()
+      .min(2, "Destination is required.")
+      .max(200),
+    pickupDate: dateStringSchema,
+    pickupTime: timeStringSchema,
+    returnDate: dateStringSchema.optional().nullable(),
+    returnTime: timeStringSchema.optional().nullable(),
+    tripType: z.enum(["ONE_WAY", "ROUND_TRIP", "LOCAL", "AIRPORT"]),
+    passengers: z.coerce
+      .number()
+      .int()
+      .min(1, "At least 1 passenger is required.")
+      .max(40, "Passenger count is too high."),
+  })
+  .superRefine((data, ctx) => {
+    if (data.tripType === "ROUND_TRIP") {
+      if (!data.returnDate) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["returnDate"],
+          message: "Return date is required for round trips.",
+        });
+      }
+      if (!data.returnTime) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["returnTime"],
+          message: "Return time is required for round trips.",
+        });
+      }
+    }
+  });
+
+export const adminProfileSchema = z
+  .object({
+    name: z.string().trim().min(2, "Name is required.").max(80),
+    currentPassword: z.string().optional(),
+    newPassword: z.union([adminPasswordSchema, z.literal("")]).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.newPassword) {
+      if (!data.currentPassword) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["currentPassword"],
+          message: "Enter your current password to set a new one.",
+        });
+      }
+    }
+  });

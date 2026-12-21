@@ -45,3 +45,19 @@ export async function updateFleetCategoryAction(
   revalidatePath("/admin/vehicle-categories");
   redirect(`/admin/vehicle-categories/${id}/edit?saved=1`);
 }
+
+export async function toggleFleetCategoryActiveAction(id: string) {
+  await requirePermission("vehicleCategories:manage");
+  const row = await prisma.fleetCategory.findUnique({
+    where: { id },
+    select: { isActive: true },
+  });
+  if (!row) return { ok: false as const, error: "Not found." };
+  await prisma.fleetCategory.update({
+    where: { id },
+    data: { isActive: !row.isActive },
+  });
+  revalidateFleetPublic();
+  revalidatePath("/admin/vehicle-categories");
+  return { ok: true as const, isActive: !row.isActive };
+}

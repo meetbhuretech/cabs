@@ -10,6 +10,12 @@ import { AdminTable } from "@/components/admin/AdminTable";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { LoadingState } from "@/components/admin/LoadingState";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { deleteGalleryItemAction } from "@/app/admin/(panel)/gallery/actions";
+import { AdminDeleteButton } from "@/components/admin/shared/AdminDeleteButton";
+import {
+  adminFilterBarClass,
+  adminFilterInputClass,
+} from "@/components/admin/shared/form-ui";
 import { requireAdmin } from "@/lib/auth";
 import { listAdminGalleryItems } from "@/lib/cms-admin";
 import type { AdminGalleryListItem } from "@/lib/cms-shared";
@@ -44,13 +50,35 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/galle
     },
     { key: "aspect", header: "Aspect", cell: (r) => r.aspect },
     { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.isActive ? "ACTIVE" : "INACTIVE"} /> },
-    { key: "actions", header: "", cell: (r) => <Link href={`/admin/gallery/${r.id}/edit`} className="text-sm font-semibold text-[#0B5ED7]">{canManage ? "Edit" : "View"}</Link> },
+    {
+      key: "actions",
+      header: "",
+      cell: (r) => (
+        <div className="flex items-center justify-end gap-3">
+          <Link href={`/admin/gallery/${r.id}/edit`} className="text-sm font-semibold text-[#0B5ED7]">
+            {canManage ? "Edit" : "View"}
+          </Link>
+          {canManage ? (
+            <AdminDeleteButton
+              title="Delete this image?"
+              description="The gallery item will be removed from the website."
+              buttonLabel="Delete"
+              size="sm"
+              variant="ghost"
+              onDelete={deleteGalleryItemAction.bind(null, r.id)}
+            />
+          ) : null}
+        </div>
+      ),
+    },
   ];
   return (
     <>
       <AdminPageHeader title="Gallery" actions={canManage ? <AdminButton href="/admin/gallery/new" leftIcon={<Plus className="h-4 w-4" />}>Add image</AdminButton> : undefined} />
-      <form method="get" className="mb-4 flex gap-2 rounded-xl border bg-white p-3"><input name="q" defaultValue={q} placeholder="Search label" className="h-10 flex-1 rounded-lg border px-3 text-sm" /><AdminButton type="submit" variant="outline">Search</AdminButton></form>
-      <div className="rounded-xl border bg-white"><AdminTable caption="Gallery" columns={columns} rows={items} getRowKey={(r) => r.id} empty={<EmptyState icon={ImageIcon} title="No gallery items" description="Upload photos for the homepage gallery." action={canManage ? <Link href="/admin/gallery/new" className="text-sm font-semibold text-[#0B5ED7]">Add image</Link> : undefined} />} /></div>
+      <form method="get" className={adminFilterBarClass}><input name="q" defaultValue={q} placeholder="Search label" className={adminFilterInputClass} /><AdminButton type="submit" variant="outline" className="w-full sm:w-auto">Search</AdminButton></form>
+      <div className="min-w-0">
+        <AdminTable caption="Gallery" columns={columns} rows={items} getRowKey={(r) => r.id} empty={<EmptyState icon={ImageIcon} title="No gallery items" description="Upload photos for the homepage gallery." action={canManage ? <Link href="/admin/gallery/new" className="text-sm font-semibold text-[#0B5ED7]">Add image</Link> : undefined} />} />
+      </div>
     </>
   );
 }

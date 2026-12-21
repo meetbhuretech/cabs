@@ -9,6 +9,12 @@ import { AdminTable } from "@/components/admin/AdminTable";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { LoadingState } from "@/components/admin/LoadingState";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { deleteFaqAction } from "@/app/admin/(panel)/faqs/actions";
+import { AdminDeleteButton } from "@/components/admin/shared/AdminDeleteButton";
+import {
+  adminFilterBarClass,
+  adminFilterInputClass,
+} from "@/components/admin/shared/form-ui";
 import { requireAdmin } from "@/lib/auth";
 import { listAdminFaqs } from "@/lib/cms-admin";
 import type { AdminFaqListItem } from "@/lib/cms-shared";
@@ -32,13 +38,35 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/faqs"
     { key: "q", header: "Question", primary: true, cell: (r) => <span className="font-semibold">{r.question}</span> },
     { key: "cat", header: "Category", cell: (r) => r.category },
     { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.isActive ? "ACTIVE" : "INACTIVE"} /> },
-    { key: "actions", header: "", cell: (r) => <Link href={`/admin/faqs/${r.id}/edit`} className="text-sm font-semibold text-[#0B5ED7]">{canManage ? "Edit" : "View"}</Link> },
+    {
+      key: "actions",
+      header: "",
+      cell: (r) => (
+        <div className="flex items-center justify-end gap-3">
+          <Link href={`/admin/faqs/${r.id}/edit`} className="text-sm font-semibold text-[#0B5ED7]">
+            {canManage ? "Edit" : "View"}
+          </Link>
+          {canManage ? (
+            <AdminDeleteButton
+              title="Delete this FAQ?"
+              description="The question will be removed from the website."
+              buttonLabel="Delete"
+              size="sm"
+              variant="ghost"
+              onDelete={deleteFaqAction.bind(null, r.id)}
+            />
+          ) : null}
+        </div>
+      ),
+    },
   ];
   return (
     <>
       <AdminPageHeader title="FAQs" description="Website frequently asked questions." actions={canManage ? <AdminButton href="/admin/faqs/new" leftIcon={<Plus className="h-4 w-4" />}>Add FAQ</AdminButton> : undefined} />
-      <form method="get" className="mb-4 flex gap-2 rounded-xl border bg-white p-3"><input name="q" defaultValue={q} placeholder="Search" className="h-10 flex-1 rounded-lg border px-3 text-sm" /><AdminButton type="submit" variant="outline">Search</AdminButton></form>
-      <div className="rounded-xl border bg-white"><AdminTable caption="FAQs" columns={columns} rows={faqs} getRowKey={(r) => r.id} empty={<EmptyState icon={CircleHelp} title="No FAQs" description="Add FAQs or rely on static defaults until published." action={canManage ? <Link href="/admin/faqs/new" className="text-sm font-semibold text-[#0B5ED7]">Add FAQ</Link> : undefined} />} /></div>
+      <form method="get" className={adminFilterBarClass}><input name="q" defaultValue={q} placeholder="Search" className={adminFilterInputClass} /><AdminButton type="submit" variant="outline" className="w-full sm:w-auto">Search</AdminButton></form>
+      <div className="min-w-0">
+        <AdminTable caption="FAQs" columns={columns} rows={faqs} getRowKey={(r) => r.id} empty={<EmptyState icon={CircleHelp} title="No FAQs" description="Add FAQs or rely on static defaults until published." action={canManage ? <Link href="/admin/faqs/new" className="text-sm font-semibold text-[#0B5ED7]">Add FAQ</Link> : undefined} />} />
+      </div>
     </>
   );
 }

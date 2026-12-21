@@ -12,9 +12,12 @@ const columns: AdminTableColumn<RecentBooking>[] = [
     header: "Booking Number",
     primary: true,
     cell: (row) => (
-      <span className="font-semibold whitespace-nowrap text-[#0B5ED7]">
+      <Link
+        href={`/admin/bookings/${row.id}`}
+        className="font-semibold whitespace-nowrap text-[#0B5ED7] hover:underline"
+      >
         {row.bookingNumber}
-      </span>
+      </Link>
     ),
   },
   {

@@ -64,6 +64,12 @@ html {
   max-width: 100%;
 }
 
+/* Public-site atmosphere stays on the marketing pages; admin uses a flat panel. */
+body:has([data-admin-root]) {
+  background: var(--admin-bg);
+  color: var(--admin-text);
+}
+
 body {
   background:
     radial-gradient(ellipse 70% 45% at 95% -5%, rgba(56, 189, 248, 0.22), transparent 55%),

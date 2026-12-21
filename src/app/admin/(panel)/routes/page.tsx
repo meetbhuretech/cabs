@@ -6,6 +6,11 @@ import { AdminButton } from "@/components/admin/AdminButton";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { LoadingState } from "@/components/admin/LoadingState";
 import { RoutesTable } from "@/components/admin/routes/RoutesTable";
+import {
+  adminFilterBarClass,
+  adminFilterInputClass,
+  adminFilterSelectClass,
+} from "@/components/admin/shared/form-ui";
 import { requireAdmin } from "@/lib/auth";
 import { listAdminRoutes, type RouteStatusFilter } from "@/lib/routes-admin";
 import { can } from "@/lib/permissions";
@@ -33,13 +38,15 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/route
   return (
     <>
       <AdminPageHeader title="Routes" description="Intercity routes for estimates and marketing." actions={canManage ? <AdminButton href="/admin/routes/new" leftIcon={<Plus className="h-4 w-4" />}>Add Route</AdminButton> : undefined} />
-      <form method="get" className="mb-4 grid gap-3 rounded-xl border bg-white p-3 sm:grid-cols-[1fr_auto_auto_auto]">
-        <input name="q" defaultValue={q} placeholder="Search cities" className="h-10 rounded-lg border px-3 text-sm" />
-        <select name="status" defaultValue={status} className="h-10 rounded-lg border px-3 text-sm"><option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
-        <select name="popular" defaultValue={popular} className="h-10 rounded-lg border px-3 text-sm"><option value="all">Any popularity</option><option value="yes">Popular</option><option value="no">Not popular</option></select>
-        <AdminButton type="submit" variant="outline">Filter</AdminButton>
+      <form method="get" className={adminFilterBarClass}>
+        <input name="q" defaultValue={q} placeholder="Search cities" className={adminFilterInputClass} />
+        <select name="status" defaultValue={status} className={adminFilterSelectClass}><option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+        <select name="popular" defaultValue={popular} className={adminFilterSelectClass}><option value="all">Any popularity</option><option value="yes">Popular</option><option value="no">Not popular</option></select>
+        <AdminButton type="submit" variant="outline" className="w-full sm:w-auto">Filter</AdminButton>
       </form>
-      <div className="rounded-xl border bg-white"><RoutesTable routes={routes} canManage={canManage} /></div>
+      <div className="min-w-0">
+        <RoutesTable routes={routes} canManage={canManage} />
+      </div>
     </>
   );
 }

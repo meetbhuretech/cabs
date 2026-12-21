@@ -8,6 +8,7 @@ import { AdminTable } from "@/components/admin/AdminTable";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { LoadingState } from "@/components/admin/LoadingState";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { CategoryActiveToggle } from "@/components/admin/fleet-categories/CategoryActiveToggle";
 import { requireAdmin } from "@/lib/auth";
 import { listAdminFleetCategories } from "@/lib/fleet-categories-admin";
 import { can } from "@/lib/permissions";
@@ -35,16 +36,19 @@ async function Content() {
       key: "actions",
       header: "",
       cell: (r) => (
-        <Link href={`/admin/vehicle-categories/${r.id}/edit`} className="text-sm font-semibold text-[#0B5ED7]">
-          {canManage ? "Edit" : "View"}
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link href={`/admin/vehicle-categories/${r.id}/edit`} className="text-sm font-semibold text-[#0B5ED7]">
+            {canManage ? "Edit" : "View"}
+          </Link>
+          {canManage ? <CategoryActiveToggle id={r.id} isActive={r.isActive} /> : null}
+        </div>
       ),
     },
   ];
   return (
     <>
       <AdminPageHeader title="Vehicle Categories" description="Labels and descriptions for fleet category groupings." />
-      <div className="rounded-xl border bg-white">
+      <div className="min-w-0">
         <AdminTable caption="Fleet categories" columns={columns} rows={categories} getRowKey={(r) => r.id} empty={<EmptyState icon={Tags} title="No categories" description="Defaults are created automatically on first visit." />} />
       </div>
     </>

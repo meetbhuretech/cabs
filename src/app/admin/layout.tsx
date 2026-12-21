@@ -15,5 +15,12 @@ export const metadata: Metadata = {
  * header, footer or floating contact widgets render here.
  */
 export default function AdminRootLayout({ children }: { children: ReactNode }) {
-  return <div className="min-w-0 flex-1 bg-[#F8FAFC]">{children}</div>;
+  return (
+    <div
+      data-admin-root
+      className="min-h-full min-w-0 flex-1 bg-[#F8FAFC] text-[#0F172A]"
+    >
+      {children}
+    </div>
+  );
 }

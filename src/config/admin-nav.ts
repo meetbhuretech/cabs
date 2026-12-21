@@ -169,7 +169,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = ADMIN_NAV.flatMap((entry) =>
 export const RESERVED_MODULE_SEGMENTS = new Map<
   string,
   { title: string; permission: AdminNavItem["permission"] }
->([["profile", { title: "Profile", permission: "dashboard:view" }]]);
+>();
 
 function matches(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);

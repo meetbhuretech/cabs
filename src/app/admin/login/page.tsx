@@ -14,7 +14,7 @@ export default function AdminLoginPage({
   searchParams,
 }: PageProps<"/admin/login">) {
   return (
-    <main className="flex min-h-screen flex-col lg:flex-row">
+    <main className="flex min-h-screen flex-col bg-[#F8FAFC] lg:flex-row">
       <section className="relative hidden flex-1 flex-col justify-between overflow-hidden bg-[#0B1F3A] p-12 text-white lg:flex">
         <div
           aria-hidden
@@ -46,7 +46,7 @@ export default function AdminLoginPage({
         </p>
       </section>
 
-      <section className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
+      <section className="flex flex-1 items-center justify-center bg-[#F8FAFC] px-4 py-10 sm:px-6">
         <div className="w-full max-w-[420px]">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0B1F3A] text-white">

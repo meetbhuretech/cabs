@@ -7,6 +7,11 @@ import { AdminButton } from "@/components/admin/AdminButton";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { LoadingState } from "@/components/admin/LoadingState";
 import { DriversTable } from "@/components/admin/drivers/DriversTable";
+import {
+  adminFilterBarClass,
+  adminFilterInputClass,
+  adminFilterSelectClass,
+} from "@/components/admin/shared/form-ui";
 import { requireAdmin } from "@/lib/auth";
 import { DRIVER_STATUS_OPTIONS, listAdminDrivers, type DriverStatusFilter } from "@/lib/drivers-admin";
 import { can } from "@/lib/permissions";
@@ -30,13 +35,15 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/drive
   return (
     <>
       <AdminPageHeader title="Drivers" description="Internal driver roster." actions={canManage ? <AdminButton href="/admin/drivers/new" leftIcon={<Plus className="h-4 w-4" />}>Add Driver</AdminButton> : undefined} />
-      <form method="get" className="mb-4 flex flex-wrap gap-2 rounded-xl border bg-white p-3">
-        <input name="q" defaultValue={q} placeholder="Search" className="h-10 min-w-[12rem] flex-1 rounded-lg border px-3 text-sm" />
-        <select name="status" defaultValue={status} className="h-10 rounded-lg border px-3 text-sm"><option value="all">All active flags</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
-        <select name="driverStatus" defaultValue={driverStatus} className="h-10 rounded-lg border px-3 text-sm"><option value="all">All statuses</option>{DRIVER_STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-        <AdminButton type="submit" variant="outline">Filter</AdminButton>
+      <form method="get" className={adminFilterBarClass}>
+        <input name="q" defaultValue={q} placeholder="Search" className={adminFilterInputClass} />
+        <select name="status" defaultValue={status} className={adminFilterSelectClass}><option value="all">All active flags</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+        <select name="driverStatus" defaultValue={driverStatus} className={adminFilterSelectClass}><option value="all">All statuses</option>{DRIVER_STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+        <AdminButton type="submit" variant="outline" className="w-full sm:w-auto">Filter</AdminButton>
       </form>
-      <div className="rounded-xl border bg-white"><DriversTable drivers={drivers} canManage={canManage} /></div>
+      <div className="min-w-0">
+        <DriversTable drivers={drivers} canManage={canManage} />
+      </div>
     </>
   );
 }

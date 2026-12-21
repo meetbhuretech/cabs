@@ -10,6 +10,13 @@ import { AdminTable } from "@/components/admin/AdminTable";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { LoadingState } from "@/components/admin/LoadingState";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { PaymentStatusSelect } from "@/components/admin/payments/PaymentStatusSelect";
+import {
+  adminFilterBarClass,
+  adminFilterInputClass,
+  adminFilterSelectClass,
+} from "@/components/admin/shared/form-ui";
+import { getStatusLabel } from "@/lib/admin-status";
 import { requireAdmin } from "@/lib/auth";
 import { formatCurrencyInr } from "@/lib/format";
 import { listAdminPayments } from "@/lib/payments-admin";
@@ -33,6 +40,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/payme
     q,
     status: status === "all" ? "all" : (status as PaymentStatus),
   });
+  const canManage = can(admin.role, "payments:manage");
   const columns: AdminTableColumn<AdminPaymentListItem>[] = [
     {
       key: "booking",
@@ -44,24 +52,46 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/payme
         </Link>
       ),
     },
-    { key: "customer", header: "Customer", cell: (r) => r.booking.customerName },
-    { key: "amount", header: "Amount", align: "right", cell: (r) => formatCurrencyInr(r.amount) },
-    { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
+    {
+      key: "customer",
+      header: "Customer",
+      cell: (r) => <span className="font-medium">{r.booking.customerName}</span>,
+    },
+    {
+      key: "amount",
+      header: "Amount",
+      align: "right",
+      cell: (r) => (
+        <span className="font-semibold tabular-nums">{formatCurrencyInr(r.amount)}</span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (r) =>
+        canManage ? (
+          <PaymentStatusSelect id={r.id} status={r.status} />
+        ) : (
+          <StatusBadge status={r.status} />
+        ),
+    },
     { key: "method", header: "Method", cell: (r) => r.method ?? "—" },
     { key: "date", header: "Created", cell: (r) => r.createdAt.toLocaleDateString("en-IN") },
   ];
   return (
     <>
       <AdminPageHeader title="Payments" description="Razorpay payment records linked to bookings." />
-      <form method="get" className="mb-4 flex gap-2 rounded-xl border bg-white p-3">
-        <input name="q" defaultValue={q} placeholder="Search booking or customer" className="h-10 min-w-[12rem] flex-1 rounded-lg border px-3 text-sm" />
-        <select name="status" defaultValue={status} className="h-10 rounded-lg border px-3 text-sm">
+      <form method="get" className={adminFilterBarClass}>
+        <input name="q" defaultValue={q} placeholder="Search booking or customer" className={adminFilterInputClass} />
+        <select name="status" defaultValue={status} className={adminFilterSelectClass}>
           <option value="all">All statuses</option>
-          {["CREATED", "PENDING", "PAID", "FAILED", "REFUNDED"].map((s) => <option key={s} value={s}>{s}</option>)}
+          {["CREATED", "PENDING", "PAID", "FAILED", "REFUNDED"].map((s) => (
+            <option key={s} value={s}>{getStatusLabel(s)}</option>
+          ))}
         </select>
-        <AdminButton type="submit" variant="outline">Filter</AdminButton>
+        <AdminButton type="submit" variant="outline" className="w-full sm:w-auto">Filter</AdminButton>
       </form>
-      <div className="rounded-xl border bg-white">
+      <div className="min-w-0">
         <AdminTable caption="Payments" columns={columns} rows={payments} getRowKey={(r) => r.id} empty={<EmptyState icon={CreditCard} title="No payments" description="Payments are created when customers pay online." />} />
       </div>
     </>

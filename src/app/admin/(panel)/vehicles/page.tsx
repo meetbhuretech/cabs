@@ -10,6 +10,10 @@ import { VehiclesTable } from "@/components/admin/vehicles/VehiclesTable";
 import { requireAdmin } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import {
+  adminFilterBarClass,
+  adminFilterSelectClass,
+} from "@/components/admin/shared/form-ui";
+import {
   listAdminVehicles,
   VEHICLE_CATEGORY_OPTIONS,
   type VehicleStatusFilter,
@@ -73,11 +77,8 @@ async function VehiclesContent({
         }
       />
 
-      <form
-        method="get"
-        className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:p-4"
-      >
-        <label className="relative min-w-0">
+      <form method="get" className={adminFilterBarClass}>
+        <label className="relative min-w-0 w-full sm:min-w-[12rem] sm:flex-1">
           <span className="sr-only">Search vehicles</span>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748B]"
@@ -90,12 +91,12 @@ async function VehiclesContent({
             className="h-10 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0B5ED7] focus:shadow-[0_0_0_3px_rgba(11,94,215,0.15)]"
           />
         </label>
-        <label className="min-w-0">
+        <label className="min-w-0 w-full sm:w-auto">
           <span className="sr-only">Category</span>
           <select
             name="category"
             defaultValue={category}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0B5ED7] focus:shadow-[0_0_0_3px_rgba(11,94,215,0.15)]"
+            className={adminFilterSelectClass}
           >
             <option value="all">All categories</option>
             {VEHICLE_CATEGORY_OPTIONS.map((option) => (
@@ -105,24 +106,24 @@ async function VehiclesContent({
             ))}
           </select>
         </label>
-        <label className="min-w-0">
+        <label className="min-w-0 w-full sm:w-auto">
           <span className="sr-only">Status</span>
           <select
             name="status"
             defaultValue={status}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0B5ED7] focus:shadow-[0_0_0_3px_rgba(11,94,215,0.15)]"
+            className={adminFilterSelectClass}
           >
             <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
         </label>
-        <AdminButton type="submit" variant="outline" className="sm:w-auto">
+        <AdminButton type="submit" variant="outline" className="w-full sm:w-auto">
           Filter
         </AdminButton>
       </form>
 
-      <div className="rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="min-w-0">
         <VehiclesTable vehicles={vehicles} canManage={canManage} />
       </div>
     </>

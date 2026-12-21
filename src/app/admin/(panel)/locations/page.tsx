@@ -9,6 +9,10 @@ import { LoadingState } from "@/components/admin/LoadingState";
 import { LocationsTable } from "@/components/admin/locations/LocationsTable";
 import { requireAdmin } from "@/lib/auth";
 import {
+  adminFilterBarClass,
+  adminFilterSelectClass,
+} from "@/components/admin/shared/form-ui";
+import {
   listAdminLocations,
   LOCATION_TYPE_OPTIONS,
   type LocationStatusFilter,
@@ -64,26 +68,26 @@ async function Content({
           ) : undefined
         }
       />
-      <form method="get" className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:p-4">
-        <label className="relative min-w-0">
+      <form method="get" className={adminFilterBarClass}>
+        <label className="relative min-w-0 w-full sm:min-w-[12rem] sm:flex-1">
           <span className="sr-only">Search</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-          <input name="q" defaultValue={q} placeholder="Search name or city" className="h-10 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-sm" />
+          <input name="q" defaultValue={q} placeholder="Search name or city" className="h-10 w-full rounded-lg border border-slate-300 pr-3 pl-9 text-sm" />
         </label>
-        <select name="type" defaultValue={type} className="h-10 rounded-lg border border-slate-300 px-3 text-sm">
+        <select name="type" defaultValue={type} className={adminFilterSelectClass}>
           <option value="all">All types</option>
           {LOCATION_TYPE_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
-        <select name="status" defaultValue={status} className="h-10 rounded-lg border border-slate-300 px-3 text-sm">
+        <select name="status" defaultValue={status} className={adminFilterSelectClass}>
           <option value="all">All statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
         </select>
-        <AdminButton type="submit" variant="outline">Filter</AdminButton>
+        <AdminButton type="submit" variant="outline" className="w-full sm:w-auto">Filter</AdminButton>
       </form>
-      <div className="rounded-xl border border-slate-200 bg-white">
+      <div className="min-w-0">
         <LocationsTable locations={locations} canManage={canManage} />
       </div>
     </>
