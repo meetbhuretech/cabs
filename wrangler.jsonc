@@ -13,9 +13,12 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "797e198bf77344b8b00da990cdf42598"
-      // Local/CI emulation uses CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE
-      // (copied from DATABASE_URL in scripts/build.mjs). Production uses this Hyperdrive id.
+      "id": "797e198bf77344b8b00da990cdf42598",
+      // Placeholder so `opennextjs-cloudflare deploy` / getPlatformProxy can
+      // resolve bindings in CI. Production uses the Hyperdrive id above.
+      // `next dev` overrides this with DATABASE_URL via
+      // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
+      "localConnectionString": "postgresql://unused:unused@127.0.0.1:5432/postgres"
     }
   ],
   "compatibility_date": "2026-12-16",

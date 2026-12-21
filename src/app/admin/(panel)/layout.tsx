@@ -3,6 +3,9 @@ import { AdminLayout } from "@/components/admin/AdminLayout";
 import { LoadingState } from "@/components/admin/LoadingState";
 import { requireAdmin } from "@/lib/auth";
 
+/** Session cookies cannot be read during static generation. */
+export const dynamic = "force-dynamic";
+
 /**
  * Authenticated admin shell. Reading the session needs the request, so it
  * streams in behind Suspense (required with Cache Components).

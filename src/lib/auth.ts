@@ -190,6 +190,15 @@ export async function destroyAdminSession(): Promise<void> {
  * Returns `null` when the cookie is missing/invalid, the session was revoked or
  * expired, or the admin has been deactivated. Memoised per request.
  */
+function isNextDynamicBailout(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    (error as { digest?: string }).digest === "DYNAMIC_SERVER_USAGE"
+  );
+}
+
 export const getAdminSession = cache(async (): Promise<SessionAdmin | null> => {
   try {
     const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
@@ -224,6 +233,9 @@ export const getAdminSession = cache(async (): Promise<SessionAdmin | null> => {
     const { id, name, email, role } = session.admin;
     return { id, name, email, role };
   } catch (error) {
+    // Next.js uses this throw as the signal that a route must be dynamic.
+    // Swallowing it makes `next build` log every admin page as a cookie error.
+    if (isNextDynamicBailout(error)) throw error;
     // Database / secret failures must not blank the login page (production
     // has no overlay). Treat the request as logged-out instead.
     console.error("[admin-session]", error);
