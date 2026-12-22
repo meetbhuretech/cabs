@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
 
   experimental: {
     agentUpgrade: "security",
+    // Server Actions default to a 1 MB body, which rejects most phone photos
+    // before our 5 MB image check runs (vehicle + gallery uploads).
+    serverActions: {
+      bodySizeLimit: "6mb",
+    },
   },
 
   poweredByHeader: false,

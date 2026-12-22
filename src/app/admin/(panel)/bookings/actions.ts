@@ -13,6 +13,7 @@ import { notifyBookingConfirmed } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import {
   adminBookingDetailsSchema,
+  adminManualBookingExtrasSchema,
   bookingStatusUpdateSchema,
 } from "@/lib/validation";
 
@@ -158,24 +159,52 @@ export async function createAdminBookingAction(
   const values = formValuesFromFormData(formData);
   const returnDate = String(formData.get("returnDate") ?? "").trim();
   const returnTime = String(formData.get("returnTime") ?? "").trim();
+  const totalAmount = String(formData.get("totalAmount") ?? "").trim();
+  const distanceKm = String(formData.get("distanceKm") ?? "").trim();
+
+  const extras = adminManualBookingExtrasSchema.safeParse({
+    bookingStatus: formData.get("bookingStatus"),
+    paymentStatus: formData.get("paymentStatus"),
+    totalAmount: totalAmount || undefined,
+    distanceKm: distanceKm || undefined,
+  });
+  if (!extras.success) {
+    const fieldErrors: NonNullable<AdminBookingFormState["fieldErrors"]> = {};
+    for (const issue of extras.error.issues) {
+      const field = String(issue.path[0] ?? "");
+      if (field && !fieldErrors[field]) fieldErrors[field] = issue.message;
+    }
+    return { fieldErrors, values, error: "Please fix the highlighted fields." };
+  }
 
   let bookingId: string;
   try {
-    const { booking, created } = await createBooking({
-      customerName: formData.get("customerName"),
-      customerEmail: formData.get("customerEmail"),
-      customerPhone: formData.get("customerPhone"),
-      pickupLocation: formData.get("pickupLocation"),
-      destination: formData.get("destination"),
-      pickupDate: formData.get("pickupDate"),
-      pickupTime: formData.get("pickupTime"),
-      returnDate: returnDate || undefined,
-      returnTime: returnTime || undefined,
-      tripType: formData.get("tripType"),
-      passengers: formData.get("passengers"),
-      vehicleId: formData.get("vehicleId"),
-    });
-    if (created) {
+    const { booking, created } = await createBooking(
+      {
+        customerName: formData.get("customerName"),
+        customerEmail: formData.get("customerEmail"),
+        customerPhone: formData.get("customerPhone"),
+        pickupLocation: formData.get("pickupLocation"),
+        destination: formData.get("destination"),
+        pickupDate: formData.get("pickupDate"),
+        pickupTime: formData.get("pickupTime"),
+        returnDate: returnDate || undefined,
+        returnTime: returnTime || undefined,
+        tripType: formData.get("tripType"),
+        passengers: formData.get("passengers"),
+        vehicleId: formData.get("vehicleId"),
+        distanceKm: extras.data.distanceKm,
+      },
+      {
+        manual: {
+          bookingStatus: extras.data.bookingStatus,
+          paymentStatus: extras.data.paymentStatus,
+          totalAmount: extras.data.totalAmount,
+        },
+      },
+    );
+    // Only confirmed desk bookings should email the customer.
+    if (created && booking.bookingStatus === "CONFIRMED") {
       void notifyBookingConfirmed(booking);
     }
     bookingId = booking.id;

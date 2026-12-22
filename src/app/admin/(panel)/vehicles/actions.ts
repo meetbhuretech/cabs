@@ -228,6 +228,46 @@ export async function updateVehicleAction(
   redirect(`/admin/vehicles/${vehicleId}/edit?saved=1`);
 }
 
+/** Quick photo upload/replace from the vehicles list (no full form needed). */
+export async function updateVehicleImageAction(
+  vehicleId: string,
+  formData: FormData,
+): Promise<
+  { ok: true; imageUrl: string } | { ok: false; error: string }
+> {
+  await requirePermission("vehicles:manage");
+
+  const imageFile = getImageFile(formData);
+  if (!imageFile) return { ok: false, error: "Choose an image to upload." };
+
+  const existing = await prisma.vehicle.findUnique({
+    where: { id: vehicleId },
+    select: { id: true, imageUrl: true },
+  });
+  if (!existing) return { ok: false, error: "Vehicle not found." };
+
+  const uploaded = await uploadVehicleImage(imageFile);
+  if (!uploaded.ok) return { ok: false, error: uploaded.error };
+
+  try {
+    await prisma.vehicle.update({
+      where: { id: vehicleId },
+      data: { imageUrl: uploaded.publicUrl },
+    });
+  } catch (error) {
+    logAdminPrismaError("admin-vehicles image", error);
+    await deleteVehicleImageByUrl(uploaded.publicUrl);
+    return {
+      ok: false,
+      error: adminPrismaErrorMessage(error, "Could not save the photo."),
+    };
+  }
+
+  if (existing.imageUrl) await deleteVehicleImageByUrl(existing.imageUrl);
+  revalidateVehicleSurfaces(vehicleId);
+  return { ok: true, imageUrl: uploaded.publicUrl };
+}
+
 export async function toggleVehicleActiveAction(vehicleId: string) {
   await requirePermission("vehicles:manage");
 

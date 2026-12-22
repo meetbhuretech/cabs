@@ -6,4 +6,5 @@ export { HeroAtmosphere } from "./HeroAtmosphere";
 export { PopFleet } from "./PopFleet";
 export { Reveal } from "./Reveal";
 export { RouteMotion } from "./RouteMotion";
+export { TaxiLoader } from "./TaxiLoader";
 export { ZigZagCars } from "./ZigZagCars";

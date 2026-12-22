@@ -12,6 +12,7 @@ import {
   AdminSubmitButton,
   adminInputClass,
 } from "@/components/admin/shared/form-ui";
+import { getStatusLabel } from "@/lib/admin-status";
 import { fieldFromFormState } from "@/lib/admin-form-state";
 
 type VehicleOption = { id: string; name: string; seats: number };
@@ -22,6 +23,9 @@ const TRIP_TYPES = [
   { value: "LOCAL", label: "Local" },
   { value: "AIRPORT", label: "Airport" },
 ] as const;
+
+const BOOKING_STATUSES = ["CONFIRMED", "PENDING_PAYMENT", "COMPLETED", "CANCELLED"] as const;
+const PAYMENT_STATUSES = ["PENDING", "PAID", "CREATED", "FAILED", "REFUNDED"] as const;
 
 export function BookingForm({ vehicles }: { vehicles: VehicleOption[] }) {
   const [state, formAction] = useActionState(
@@ -165,6 +169,85 @@ export function BookingForm({ vehicles }: { vehicles: VehicleOption[] }) {
           />
         </AdminFormField>
       </div>
+
+      <div className="space-y-4 border-t pt-4">
+        <div>
+          <h2 className="text-sm font-bold text-[#0F172A]">Fare &amp; status</h2>
+          <p className="mt-0.5 text-xs text-[#64748B]">
+            Leave fare and distance empty to auto-calculate from the vehicle rate and route.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <AdminFormField
+            label="Total fare (₹)"
+            name="totalAmount"
+            error={state.fieldErrors?.totalAmount}
+            hint="Optional. Overrides the calculated fare (all-inclusive)."
+          >
+            <input
+              id="totalAmount"
+              name="totalAmount"
+              type="number"
+              min={1}
+              step="0.01"
+              inputMode="decimal"
+              defaultValue={fieldFromFormState(state, "totalAmount")}
+              className={adminInputClass(state.fieldErrors?.totalAmount)}
+            />
+          </AdminFormField>
+          <AdminFormField
+            label="Distance (km)"
+            name="distanceKm"
+            error={state.fieldErrors?.distanceKm}
+            hint="Optional. Used when the route is not in the route list."
+          >
+            <input
+              id="distanceKm"
+              name="distanceKm"
+              type="number"
+              min={1}
+              step="0.1"
+              inputMode="decimal"
+              defaultValue={fieldFromFormState(state, "distanceKm")}
+              className={adminInputClass(state.fieldErrors?.distanceKm)}
+            />
+          </AdminFormField>
+          <AdminFormField label="Booking status" name="bookingStatus" error={state.fieldErrors?.bookingStatus}>
+            <select
+              id="bookingStatus"
+              name="bookingStatus"
+              defaultValue={fieldFromFormState(state, "bookingStatus", "CONFIRMED")}
+              className={adminInputClass(state.fieldErrors?.bookingStatus)}
+            >
+              {BOOKING_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {getStatusLabel(status)}
+                </option>
+              ))}
+            </select>
+          </AdminFormField>
+          <AdminFormField
+            label="Payment status"
+            name="paymentStatus"
+            error={state.fieldErrors?.paymentStatus}
+            hint="Choose Paid if the customer paid cash or UPI directly."
+          >
+            <select
+              id="paymentStatus"
+              name="paymentStatus"
+              defaultValue={fieldFromFormState(state, "paymentStatus", "PENDING")}
+              className={adminInputClass(state.fieldErrors?.paymentStatus)}
+            >
+              {PAYMENT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {getStatusLabel(status)}
+                </option>
+              ))}
+            </select>
+          </AdminFormField>
+        </div>
+      </div>
+
       <div className="flex gap-3 border-t pt-4">
         <AdminSubmitButton label="Create booking" />
         <AdminButton href="/admin/bookings" variant="outline">

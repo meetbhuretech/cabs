@@ -15,6 +15,29 @@ const ALLOWED_TYPES = new Set([
 
 let client: SupabaseClient | null | undefined;
 
+const FETCH_ATTEMPTS = 3;
+
+/**
+ * Retries transient network failures ("fetch failed": connect timeouts, resets)
+ * so one slow request does not fail an admin's upload. HTTP error responses
+ * are returned as-is. Request bodies are Buffers/strings, so replaying is safe.
+ */
+const fetchWithRetry: typeof fetch = async (input, init) => {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt += 1) {
+    try {
+      return await fetch(input, init);
+    } catch (error) {
+      lastError = error;
+      if (init?.signal?.aborted) throw error;
+      if (attempt < FETCH_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+      }
+    }
+  }
+  throw lastError;
+};
+
 function getSupabaseAdmin(): SupabaseClient | null {
   if (client !== undefined) return client;
 
@@ -28,6 +51,7 @@ function getSupabaseAdmin(): SupabaseClient | null {
 
   client = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: fetchWithRetry },
   });
   return client;
 }
@@ -74,6 +98,13 @@ async function ensureBucket(supabase: SupabaseClient) {
   if (error && !/already exists|duplicate/i.test(error.message)) {
     throw new Error(`Could not prepare image storage: ${error.message}`);
   }
+}
+
+function friendlyStorageError(message: string): string {
+  if (/fetch failed|network|timeout|ECONN|ENOTFOUND/i.test(message)) {
+    return "Could not reach image storage. Check your internet connection and try again.";
+  }
+  return message;
 }
 
 export type UploadPublicImageResult =
@@ -124,22 +155,26 @@ export async function uploadPublicImage(
   }
 
   try {
-    await ensureBucket(supabase);
-
     const ext = extensionFor(file.type, file.name);
     const path = `${baseFolder}/${new Date().getUTCFullYear()}/${randomUUID()}.${ext}`;
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    const { error } = await supabase.storage
-      .from(VEHICLE_IMAGE_BUCKET)
-      .upload(path, buffer, {
+    const upload = () =>
+      supabase.storage.from(VEHICLE_IMAGE_BUCKET).upload(path, buffer, {
         contentType: file.type,
         upsert: false,
         cacheControl: "31536000",
       });
 
+    // Upload straight away; only create the bucket the first time it's missing.
+    let { error } = await upload();
+    if (error && /bucket not found/i.test(error.message)) {
+      await ensureBucket(supabase);
+      ({ error } = await upload());
+    }
+
     if (error) {
-      return { ok: false, error: error.message };
+      return { ok: false, error: friendlyStorageError(error.message) };
     }
 
     const { data } = supabase.storage
@@ -153,7 +188,7 @@ export async function uploadPublicImage(
       ok: false,
       error:
         error instanceof Error
-          ? error.message
+          ? friendlyStorageError(error.message)
           : "Could not upload the image. Please try again.",
     };
   }

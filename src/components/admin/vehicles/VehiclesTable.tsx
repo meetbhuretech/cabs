@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { CarFront } from "lucide-react";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { EmptyState } from "@/components/admin/EmptyState";
@@ -10,6 +9,7 @@ import {
   type AdminVehicleListItem,
 } from "@/lib/vehicles-shared";
 import type { AdminTableColumn } from "@/types/admin";
+import { VehicleImageUpload } from "./VehicleImageUpload";
 import { VehicleRowActions } from "./VehicleRowActions";
 
 type VehiclesTableProps = {
@@ -25,21 +25,12 @@ export function VehiclesTable({ vehicles, canManage }: VehiclesTableProps) {
       primary: true,
       cell: (row) => (
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-md bg-slate-100">
-            {row.imageUrl ? (
-              <Image
-                src={row.imageUrl}
-                alt=""
-                fill
-                className="object-cover"
-                sizes="56px"
-              />
-            ) : (
-              <span className="flex h-full items-center justify-center text-[#94A3B8]">
-                <CarFront className="h-4 w-4" aria-hidden />
-              </span>
-            )}
-          </div>
+          <VehicleImageUpload
+            vehicleId={row.id}
+            vehicleName={row.name}
+            imageUrl={row.imageUrl}
+            canManage={canManage}
+          />
           <div className="min-w-0">
             <p className="font-semibold text-[#0F172A]">{row.name}</p>
           </div>

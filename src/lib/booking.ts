@@ -1,6 +1,13 @@
 import { randomBytes } from "crypto";
-import { Prisma, type Booking, type TripType } from "@prisma/client";
+import {
+  Prisma,
+  type Booking,
+  type BookingStatus,
+  type PaymentStatus,
+  type TripType,
+} from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getBusinessTodayString, isPastDate } from "@/lib/dates";
 import { calculateBookingPrice } from "@/lib/pricing";
 import {
   createBookingSchema,
@@ -28,12 +35,45 @@ function parseDateOnly(value: string): Date {
   return date;
 }
 
+/** Placeholder km for outstation trips that are not in the Route catalog. */
+const CUSTOM_ROUTE_DEFAULT_KM = 100;
+
 function normalizeCity(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+function cityKey(value: string): string {
+  return normalizeCity(value)
+    .toLowerCase()
+    .replace(/,.*$/, "")
+    .trim();
+}
+
 function citiesMatch(a: string, b: string): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
+  const left = cityKey(a);
+  const right = cityKey(b);
+  return Boolean(left && right && left === right);
+}
+
+async function placeAliases(place: string): Promise<string[]> {
+  const normalized = normalizeCity(place);
+  const aliases = new Set<string>([normalized]);
+  const locations = await prisma.location.findMany({
+    where: {
+      isActive: true,
+      OR: [
+        { name: { equals: normalized, mode: "insensitive" } },
+        { city: { equals: normalized, mode: "insensitive" } },
+      ],
+    },
+    select: { name: true, city: true },
+    take: 8,
+  });
+  for (const location of locations) {
+    aliases.add(location.name);
+    aliases.add(location.city);
+  }
+  return [...aliases];
 }
 
 export function generateBookingNumber(date = new Date()): string {
@@ -67,16 +107,22 @@ async function resolveDistanceKm(input: {
 }): Promise<{ distanceKm: number; estimatedToll: number }> {
   const from = normalizeCity(input.pickupLocation);
   const to = normalizeCity(input.destination);
+  const fromAliases = await placeAliases(from);
+  const toAliases = await placeAliases(to);
 
   const routes = await prisma.route.findMany({
     where: { isActive: true },
   });
 
-  const matched = routes.find(
-    (route) =>
-      (citiesMatch(route.fromCity, from) && citiesMatch(route.toCity, to)) ||
-      (citiesMatch(route.fromCity, to) && citiesMatch(route.toCity, from)),
-  );
+  const matched = routes.find((route) => {
+    const forward =
+      fromAliases.some((alias) => citiesMatch(route.fromCity, alias)) &&
+      toAliases.some((alias) => citiesMatch(route.toCity, alias));
+    const reverse =
+      fromAliases.some((alias) => citiesMatch(route.toCity, alias)) &&
+      toAliases.some((alias) => citiesMatch(route.fromCity, alias));
+    return forward || reverse;
+  });
 
   if (matched) {
     return {
@@ -85,7 +131,7 @@ async function resolveDistanceKm(input: {
     };
   }
 
-  if (input.tripType === "LOCAL") {
+  if (input.tripType === "LOCAL" || citiesMatch(from, to)) {
     const localDistance = input.distanceKm ?? 20;
     if (localDistance < 1 || localDistance > 80) {
       throw new BookingError(
@@ -114,9 +160,9 @@ async function resolveDistanceKm(input: {
     return { distanceKm: input.distanceKm, estimatedToll: 0 };
   }
 
-  throw new BookingError(
-    "This route is not available for booking yet. Please choose a popular route or contact support.",
-  );
+  // Any selected pickup/destination can be booked. Catalog routes only
+  // improve the distance estimate; the desk confirms the final fare.
+  return { distanceKm: CUSTOM_ROUTE_DEFAULT_KM, estimatedToll: 0 };
 }
 
 export type CreatedBookingResult = {
@@ -125,9 +171,19 @@ export type CreatedBookingResult = {
   created: boolean;
 };
 
+/** Extra controls available only to admin desk (manual) bookings. */
+export type ManualBookingOptions = {
+  bookingStatus: BookingStatus;
+  paymentStatus: PaymentStatus;
+  /** When set, replaces the calculated fare with this all-inclusive total. */
+  totalAmount?: number;
+};
+
 export async function createBooking(
   rawInput: unknown,
+  options?: { manual?: ManualBookingOptions },
 ): Promise<CreatedBookingResult> {
+  const manual = options?.manual;
   const parsed = createBookingSchema.safeParse(rawInput);
   if (!parsed.success) {
     const message =
@@ -137,6 +193,14 @@ export async function createBooking(
 
   const input: CreateBookingInput = parsed.data;
   const tripType = normalizeTripType(input.tripType);
+
+  // Customers can only book today or a future date (admin manual bookings may backfill).
+  if (!manual && isPastDate(input.pickupDate, getBusinessTodayString())) {
+    throw new BookingError(
+      "Pickup date cannot be in the past. Please choose today or a future date.",
+      400,
+    );
+  }
 
   const vehicle = await prisma.vehicle.findFirst({
     where: {
@@ -162,7 +226,7 @@ export async function createBooking(
     distanceKm: input.distanceKm,
   });
 
-  const pricing = calculateBookingPrice({
+  const calculatedPricing = calculateBookingPrice({
     vehicle: {
       pricePerKm: Number(vehicle.pricePerKm),
       minFare: Number(vehicle.minFare),
@@ -172,29 +236,45 @@ export async function createBooking(
     estimatedToll,
   });
 
+  // A manual fare replaces the whole breakdown with a single all-inclusive total.
+  const pricing: typeof calculatedPricing =
+    manual?.totalAmount !== undefined
+      ? {
+          ...calculatedPricing,
+          baseFare: manual.totalAmount,
+          driverAllowance: 0,
+          tollCharges: 0,
+          parkingCharges: 0,
+          totalAmount: manual.totalAmount,
+        }
+      : calculatedPricing;
+
   const pickupDate = parseDateOnly(input.pickupDate);
   const pickupLocation = normalizeCity(input.pickupLocation);
   const destination = normalizeCity(input.destination);
   const customerEmail = input.customerEmail.toLowerCase();
 
   // Prevent duplicate pending bookings from double-submit / retries.
+  // Desk bookings are deliberate, so they skip this check.
   const duplicateWindowStart = new Date(Date.now() - 10 * 60 * 1000);
-  const existingPending = await prisma.booking.findFirst({
-    where: {
-      customerEmail,
-      customerPhone: input.customerPhone,
-      pickupLocation,
-      destination,
-      pickupDate,
-      pickupTime: input.pickupTime,
-      vehicleId: vehicle.id,
-      tripType,
-      bookingStatus: { in: ["PENDING_PAYMENT", "CONFIRMED"] },
-      paymentStatus: { in: ["CREATED", "PENDING", "FAILED"] },
-      createdAt: { gte: duplicateWindowStart },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const existingPending = manual
+    ? null
+    : await prisma.booking.findFirst({
+        where: {
+          customerEmail,
+          customerPhone: input.customerPhone,
+          pickupLocation,
+          destination,
+          pickupDate,
+          pickupTime: input.pickupTime,
+          vehicleId: vehicle.id,
+          tripType,
+          bookingStatus: { in: ["PENDING_PAYMENT", "CONFIRMED"] },
+          paymentStatus: { in: ["CREATED", "PENDING", "FAILED"] },
+          createdAt: { gte: duplicateWindowStart },
+        },
+        orderBy: { createdAt: "desc" },
+      });
 
   if (existingPending) {
     return {
@@ -243,8 +323,8 @@ export async function createBooking(
           tollCharges: new Prisma.Decimal(pricing.tollCharges),
           parkingCharges: new Prisma.Decimal(pricing.parkingCharges),
           totalAmount: new Prisma.Decimal(pricing.totalAmount),
-          paymentStatus: "CREATED",
-          bookingStatus: "CONFIRMED",
+          paymentStatus: manual?.paymentStatus ?? "CREATED",
+          bookingStatus: manual?.bookingStatus ?? "CONFIRMED",
         },
       });
 
@@ -253,7 +333,8 @@ export async function createBooking(
           bookingId: created.id,
           amount: new Prisma.Decimal(pricing.totalAmount),
           currency: "INR",
-          status: "CREATED",
+          status: manual?.paymentStatus ?? "CREATED",
+          method: manual ? "Manual (admin desk)" : undefined,
         },
       });
 

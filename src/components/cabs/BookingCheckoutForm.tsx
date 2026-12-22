@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ContactActions } from "@/components/communication/ContactActions";
 import { Button, Input } from "@/components/ui";
 import { tripParamToLabel } from "@/lib/cabs";
+import { getLocalTodayString, isPastDate } from "@/lib/dates";
 import type { CabSearchParams, CabVehicle } from "@/types";
 
 type BookingCheckoutFormProps = {
@@ -48,6 +49,14 @@ export function BookingCheckoutForm({
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+
+    if (isPastDate(search.date, getLocalTodayString())) {
+      setError(
+        "Pickup date is in the past. Please update the pickup date in Trip details and search again.",
+      );
+      return;
+    }
+
     setSubmitting(true);
 
     const form = new FormData(e.currentTarget);

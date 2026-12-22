@@ -1,7 +1,7 @@
 export const siteImages = {
   hero: {
-    src: "/images/hero-city.jpg",
-    alt: "City skyline ready for your journey",
+    src: "/images/taxi-hero.jpg",
+    alt: "White taxi cab ready for pickup in the city",
   },
   /** Fallback / default for inner-page banners */
   banner: {

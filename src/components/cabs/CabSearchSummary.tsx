@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { LocationAutocomplete } from "@/components/booking/LocationAutocomplete";
 import { Button, Input, Select, Tabs } from "@/components/ui";
 import { passengerOptions, tripTabs } from "@/data/booking";
+import { useToday } from "@/lib/use-today";
 import {
   buildCabsUrl,
   tripParamToLabel,
@@ -37,6 +38,16 @@ export function CabSearchSummary({ search, locations }: CabSearchSummaryProps) {
   );
   const [from, setFrom] = useState(normalizePlace(search.from) || "Surat");
   const [to, setTo] = useState(normalizePlace(search.to));
+
+  const today = useToday();
+  const [date, setDate] = useState(search.date);
+
+  // Keep in sync with the URL, but never keep a past date.
+  useEffect(() => {
+    setDate(
+      today && search.date && search.date < today ? today : search.date,
+    );
+  }, [search.date, today]);
 
   useEffect(() => {
     setActiveTab(tripParamToLabel(search.tripType));
@@ -116,8 +127,9 @@ export function CabSearchSummary({ search, locations }: CabSearchSummaryProps) {
             name="date"
             type="date"
             label="Pickup Date"
-            defaultValue={search.date}
-            key={`date-${search.date}`}
+            min={today || undefined}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
             icon={<Calendar className="h-4 w-4" aria-hidden />}
           />
           <Input

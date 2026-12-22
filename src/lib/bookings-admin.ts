@@ -36,10 +36,24 @@ export type AdminBookingDetail = AdminBookingListItem & {
   vehicleId: string;
 };
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const IST_OFFSET = "+05:30";
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Start of the given YYYY-MM-DD day in IST, or null if invalid. */
+function istDayStart(value?: string): Date | null {
+  if (!value || !DATE_ONLY.test(value)) return null;
+  const date = new Date(`${value}T00:00:00.000${IST_OFFSET}`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export async function listAdminBookings(options?: {
   q?: string;
   bookingStatus?: BookingStatus | "all";
   paymentStatus?: PaymentStatus | "all";
+  /** Filter by when the booking was created (YYYY-MM-DD, IST, inclusive). */
+  createdFrom?: string;
+  createdTo?: string;
 }): Promise<AdminBookingListItem[]> {
   const q = options?.q?.trim();
   const bookingStatus = options?.bookingStatus ?? "all";
@@ -56,6 +70,16 @@ export async function listAdminBookings(options?: {
   }
   if (bookingStatus !== "all") where.bookingStatus = bookingStatus;
   if (paymentStatus !== "all") where.paymentStatus = paymentStatus;
+
+  const from = istDayStart(options?.createdFrom);
+  const toStart = istDayStart(options?.createdTo);
+  if (from || toStart) {
+    where.createdAt = {
+      ...(from ? { gte: from } : {}),
+      // `to` is inclusive of the whole day, so use the next day's start.
+      ...(toStart ? { lt: new Date(toStart.getTime() + DAY_MS) } : {}),
+    };
+  }
 
   const rows = await prisma.booking.findMany({
     where,

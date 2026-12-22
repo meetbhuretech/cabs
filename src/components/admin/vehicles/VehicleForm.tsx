@@ -10,6 +10,7 @@ import {
   type VehicleFormState,
 } from "@/app/admin/(panel)/vehicles/actions";
 import { AdminButton } from "@/components/admin/AdminButton";
+import { validateImageFile } from "@/lib/image-upload-shared";
 import { cn } from "@/lib/utils";
 import {
   FUEL_TYPE_OPTIONS,
@@ -106,6 +107,7 @@ export function VehicleForm({ mode, vehicle, notice }: VehicleFormProps) {
     vehicle?.imageUrl ?? null,
   );
   const [removeImage, setRemoveImage] = useState(false);
+  const [clientImageError, setClientImageError] = useState<string | null>(null);
 
   const errors = state.fieldErrors ?? {};
 
@@ -327,7 +329,7 @@ export function VehicleForm({ mode, vehicle, notice }: VehicleFormProps) {
             <Field
               label="Upload image"
               name="image"
-              error={errors.image}
+              error={clientImageError ?? errors.image}
               hint="JPG, PNG, WEBP or GIF. Max 5 MB."
             >
               <input
@@ -342,6 +344,14 @@ export function VehicleForm({ mode, vehicle, notice }: VehicleFormProps) {
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;
+                  const problem = validateImageFile(file);
+                  if (problem) {
+                    // Reject immediately instead of failing after a slow upload.
+                    setClientImageError(problem);
+                    event.target.value = "";
+                    return;
+                  }
+                  setClientImageError(null);
                   setRemoveImage(false);
                   setPreviewUrl(URL.createObjectURL(file));
                 }}

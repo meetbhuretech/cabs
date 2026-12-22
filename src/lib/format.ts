@@ -27,6 +27,19 @@ export function formatCalendarDate(date: Date): string {
   }).format(date);
 }
 
+/** Formats a real timestamp (e.g. `createdAt`) in Indian Standard Time. */
+export function formatDateTimeIst(date: Date): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "A";

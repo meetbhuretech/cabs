@@ -1,5 +1,4 @@
 import { z } from "zod";
-
 const tripTypeSchema = z.enum([
   "ONE_WAY",
   "ROUND_TRIP",
@@ -478,6 +477,27 @@ export const siteSettingsFormSchema = z.object({
   siteName: z.string().trim().min(2).max(80),
   tagline: z.string().trim().min(2).max(160),
   hours: z.string().trim().min(2).max(200),
+});
+
+/** Admin-only extras for desk bookings (never accepted from the public site). */
+export const adminManualBookingExtrasSchema = z.object({
+  bookingStatus: z.enum([
+    "PENDING_PAYMENT",
+    "CONFIRMED",
+    "CANCELLED",
+    "COMPLETED",
+  ]),
+  paymentStatus: z.enum(["CREATED", "PENDING", "PAID", "FAILED", "REFUNDED"]),
+  totalAmount: z.coerce
+    .number({ error: "Enter a valid amount." })
+    .positive("Fare must be greater than 0.")
+    .max(1_000_000, "Fare is too high.")
+    .optional(),
+  distanceKm: z.coerce
+    .number({ error: "Enter a valid distance." })
+    .positive("Distance must be greater than 0.")
+    .max(3000, "Distance is too high.")
+    .optional(),
 });
 
 export const bookingStatusUpdateSchema = z.object({

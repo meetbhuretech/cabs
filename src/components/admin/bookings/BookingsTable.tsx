@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/admin/EmptyState";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { BookingStatusSelect } from "@/components/admin/bookings/BookingStatusSelect";
 import { AdminDeleteButton } from "@/components/admin/shared/AdminDeleteButton";
-import { formatCalendarDate, formatCurrencyInr } from "@/lib/format";
+import { formatCalendarDate, formatCurrencyInr, formatDateTimeIst } from "@/lib/format";
 import type { AdminBookingListItem } from "@/lib/bookings-admin";
 import type { AdminTableColumn } from "@/types/admin";
 
@@ -48,6 +48,15 @@ export function BookingsTable({
       cell: (r) => (
         <span className="whitespace-nowrap text-[#475569]">
           {formatCalendarDate(r.pickupDate)}
+        </span>
+      ),
+    },
+    {
+      key: "created",
+      header: "Booked on",
+      cell: (r) => (
+        <span className="whitespace-nowrap text-[#475569]">
+          {formatDateTimeIst(r.createdAt)}
         </span>
       ),
     },
@@ -114,7 +123,7 @@ export function BookingsTable({
       columns={columns}
       rows={bookings}
       getRowKey={(r) => r.id}
-      empty={<EmptyState icon={CalendarCheck} title="No bookings" description="Website bookings appear here." />}
+      empty={<EmptyState icon={CalendarCheck} title="No bookings" description="No bookings match. Website and desk bookings appear here." />}
     />
   );
 }

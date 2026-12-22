@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Calendar,
@@ -31,6 +31,7 @@ import { siteConfig } from "@/config/site";
 import { passengerOptions, tripTabs } from "@/data/booking";
 import { siteImages } from "@/data/media";
 import { buildCabsUrl, tripTabToParam } from "@/lib/cabs";
+import { useToday } from "@/lib/use-today";
 import { buildTelUrl } from "@/lib/whatsapp";
 import type { BookingLocation, TripTab } from "@/types";
 
@@ -43,6 +44,14 @@ export function HeroBooking({ locations }: Props) {
   const [activeTab, setActiveTab] = useState<TripTab>("One Way");
   const [pickup, setPickup] = useState("Surat");
   const [destination, setDestination] = useState("Ahmedabad");
+  const today = useToday();
+  const [date, setDate] = useState("");
+
+  // Default to today and never allow a past date.
+  useEffect(() => {
+    if (!today) return;
+    setDate((current) => (!current || current < today ? today : current));
+  }, [today]);
 
   function handleSearch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,7 +79,7 @@ export function HeroBooking({ locations }: Props) {
         <SectionBackdrop
           src={siteImages.hero.src}
           alt={siteImages.hero.alt}
-          overlay="heavy"
+          overlay="light"
           priority
           kenBurns
         />
@@ -197,7 +206,10 @@ export function HeroBooking({ locations }: Props) {
                     name="date"
                     type="date"
                     label="Pickup Date"
-                    defaultValue="2026-10-10"
+                    min={today || undefined}
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    required
                     icon={<Calendar className="h-4 w-4" aria-hidden />}
                   />
                   <Input
