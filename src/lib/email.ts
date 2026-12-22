@@ -30,7 +30,9 @@ function getResendClient() {
 }
 
 function getEmailFrom() {
-  return process.env.EMAIL_FROM?.trim() || "";
+  const from = process.env.EMAIL_FROM?.trim() || "";
+  // A bare address gets the site name so inboxes show "JRajCab", not an email.
+  return from && !from.includes("<") ? `${siteConfig.name} <${from}>` : from;
 }
 
 function getAdminEmail() {

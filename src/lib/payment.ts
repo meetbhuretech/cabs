@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { BookingError, serializeBooking } from "@/lib/booking";
-import { notifyBookingConfirmed } from "@/lib/notifications";
+import { notifyBookingConfirmed, runInBackground } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import {
   createRazorpayOrder,
@@ -242,7 +242,7 @@ export async function verifyAndConfirmPayment(input: {
       updated.bookingStatus === "CONFIRMED" &&
       updated.paymentStatus === "PAID"
     ) {
-      void notifyBookingConfirmed(updated);
+      runInBackground(notifyBookingConfirmed(updated));
     }
 
     return {
@@ -340,7 +340,7 @@ export async function applyWebhookPaymentCaptured(input: {
     return confirmed;
   });
 
-  void notifyBookingConfirmed(updated);
+  runInBackground(notifyBookingConfirmed(updated));
 }
 
 export async function applyWebhookPaymentFailed(input: {

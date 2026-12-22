@@ -66,6 +66,7 @@ export function assertNoSecretsInPayload(payload: unknown) {
     process.env.RAZORPAY_KEY_SECRET,
     process.env.RAZORPAY_WEBHOOK_SECRET,
     process.env.RESEND_API_KEY,
+    process.env.WHATSAPP_CLOUD_TOKEN,
     process.env.CRON_SECRET,
   ].filter(Boolean) as string[];
 

@@ -199,45 +199,57 @@ function isNextDynamicBailout(error: unknown) {
   );
 }
 
-export const getAdminSession = cache(async (): Promise<SessionAdmin | null> => {
-  try {
-    const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-    const payload = await verifySessionToken(token);
-    if (!payload) return null;
+/**
+ * Resolves the session. Returns `null` only when the visitor is genuinely
+ * logged out (no/invalid cookie, revoked, expired or deactivated). Database or
+ * configuration failures THROW, so callers can tell "logged out" apart from
+ * "could not check right now".
+ */
+const loadAdminSession = cache(async (): Promise<SessionAdmin | null> => {
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  const payload = await verifySessionToken(token);
+  if (!payload) return null;
 
-    const session = await prisma.adminSession.findUnique({
-      where: { id: payload.sessionId },
-      select: {
-        expiresAt: true,
-        admin: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            role: true,
-            isActive: true,
-          },
+  const session = await prisma.adminSession.findUnique({
+    where: { id: payload.sessionId },
+    select: {
+      expiresAt: true,
+      admin: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          isActive: true,
         },
       },
-    });
+    },
+  });
 
-    if (
-      !session ||
-      session.expiresAt.getTime() <= Date.now() ||
-      session.admin.id !== payload.adminId ||
-      !session.admin.isActive
-    ) {
-      return null;
-    }
+  if (
+    !session ||
+    session.expiresAt.getTime() <= Date.now() ||
+    session.admin.id !== payload.adminId ||
+    !session.admin.isActive
+  ) {
+    return null;
+  }
 
-    const { id, name, email, role } = session.admin;
-    return { id, name, email, role };
+  const { id, name, email, role } = session.admin;
+  return { id, name, email, role };
+});
+
+/**
+ * Lenient lookup for the login page: any failure counts as "logged out" so the
+ * sign-in form always renders (production has no error overlay).
+ */
+export const getAdminSession = cache(async (): Promise<SessionAdmin | null> => {
+  try {
+    return await loadAdminSession();
   } catch (error) {
     // Next.js uses this throw as the signal that a route must be dynamic.
     // Swallowing it makes `next build` log every admin page as a cookie error.
     if (isNextDynamicBailout(error)) throw error;
-    // Database / secret failures must not blank the login page (production
-    // has no overlay). Treat the request as logged-out instead.
     console.error("[admin-session]", error);
     return null;
   }
@@ -249,7 +261,20 @@ export const getAdminSession = cache(async (): Promise<SessionAdmin | null> => {
 
 /** Redirects to the login page when there is no valid admin session. */
 export async function requireAdmin(): Promise<SessionAdmin> {
-  const admin = await getAdminSession();
+  let admin: SessionAdmin | null;
+  try {
+    admin = await loadAdminSession();
+  } catch (error) {
+    if (isNextDynamicBailout(error)) throw error;
+    // A database hiccup (common on slow mobile connections) must not look like
+    // a logout: the cookie is still valid. Show the retry screen instead of
+    // bouncing a signed-in admin to the login page.
+    console.error("[admin-session]", error);
+    throw new Error(
+      "Could not verify your admin session right now. Please try again.",
+      { cause: error },
+    );
+  }
   if (!admin) redirect(ADMIN_LOGIN_PATH);
   return admin;
 }

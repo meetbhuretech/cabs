@@ -228,8 +228,62 @@ export async function getContentSettings(): Promise<ContentSiteSettings> {
   }
 }
 
-/** Active pickup / destination places for booking autocomplete. */
+function placeKey(value: string): string {
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * Cities used by active routes that have no matching Location entry.
+ * This is what makes a new route show up in the From / To lists on its own:
+ * nothing is copied into the Location table, so editing, deactivating or
+ * deleting a route updates the lists immediately.
+ */
+async function getRouteCityLocations(
+  existing: BookingLocation[],
+): Promise<BookingLocation[]> {
+  try {
+    const routes = await prisma.route.findMany({
+      where: { isActive: true },
+      select: { fromCity: true, toCity: true },
+      orderBy: [{ sortOrder: "asc" }, { fromCity: "asc" }],
+    });
+
+    const known = new Set(existing.map((location) => placeKey(location.name)));
+    const added: BookingLocation[] = [];
+
+    for (const route of routes) {
+      for (const raw of [route.fromCity, route.toCity]) {
+        const name = raw.trim().replace(/\s+/g, " ");
+        const key = placeKey(name);
+        if (!key || known.has(key)) continue;
+        known.add(key);
+        added.push({
+          id: `route-city-${key.replace(/[^a-z0-9]+/g, "-")}`,
+          name,
+          description: `${name} · available on our routes`,
+          tag: "City",
+          type: "CITY",
+          city: name,
+          state: "",
+          // Shown in the default dropdown so new route cities are discoverable.
+          isPopular: true,
+        });
+      }
+    }
+    return added;
+  } catch (error) {
+    // Routes are a bonus source; never lose the base list because of them.
+    logDbFallback("content/route-locations", error);
+    return [];
+  }
+}
+
+/**
+ * Active pickup / destination places for booking autocomplete: curated
+ * Locations plus the cities of every active Route.
+ */
 export async function getContentLocations(): Promise<BookingLocation[]> {
+  let base: BookingLocation[];
   try {
     const rows = await prisma.location.findMany({
       where: { isActive: true },
@@ -239,10 +293,12 @@ export async function getContentLocations(): Promise<BookingLocation[]> {
         { name: "asc" },
       ],
     });
-    if (rows.length === 0) return defaultLocations;
-    return rows.map(toBookingLocation);
+    base = rows.length === 0 ? defaultLocations : rows.map(toBookingLocation);
   } catch (error) {
     logDbFallback("content/locations", error);
-    return defaultLocations;
+    base = defaultLocations;
   }
+
+  const fromRoutes = await getRouteCityLocations(base);
+  return [...base, ...fromRoutes];
 }

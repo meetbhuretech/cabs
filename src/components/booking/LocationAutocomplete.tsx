@@ -67,7 +67,7 @@ export function LocationAutocomplete({
     // On click/focus (browsing), or empty / already-selected value → show popular (or all)
     if (browsing || !q || exactMatch) {
       const popular = available.filter((location) => location.isPopular);
-      return (popular.length > 0 ? popular : available).slice(0, 12);
+      return (popular.length > 0 ? popular : available).slice(0, 24);
     }
 
     return available.filter((location) => matchesQuery(location, q)).slice(0, 8);

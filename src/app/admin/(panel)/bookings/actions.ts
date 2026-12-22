@@ -9,7 +9,7 @@ import {
 } from "@/lib/admin-prisma-error";
 import { requirePermission } from "@/lib/auth";
 import { BookingError, createBooking } from "@/lib/booking";
-import { notifyBookingConfirmed } from "@/lib/notifications";
+import { notifyBookingConfirmed, runInBackground } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import {
   adminBookingDetailsSchema,
@@ -205,7 +205,7 @@ export async function createAdminBookingAction(
     );
     // Only confirmed desk bookings should email the customer.
     if (created && booking.bookingStatus === "CONFIRMED") {
-      void notifyBookingConfirmed(booking);
+      runInBackground(notifyBookingConfirmed(booking));
     }
     bookingId = booking.id;
   } catch (error) {

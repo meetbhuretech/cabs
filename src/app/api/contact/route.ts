@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { toErrorResponse } from "@/lib/api-errors";
 import { BookingError } from "@/lib/booking";
-import { sendContactInquiryEmails } from "@/lib/email";
+import { notifyContactInquiry, runInBackground } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import { contactInquirySchema } from "@/lib/validation";
 
@@ -37,13 +37,15 @@ export async function POST(request: Request) {
       },
     });
 
-    // Email failures should not undo the saved inquiry.
-    void sendContactInquiryEmails({
-      name: data.name,
-      phone: data.phone,
-      email: data.email,
-      message: data.message,
-    });
+    // Email/WhatsApp failures should not undo the saved inquiry.
+    runInBackground(
+      notifyContactInquiry({
+        name: data.name,
+        phone: data.phone,
+        email: data.email,
+        message: data.message,
+      }),
+    );
 
     return NextResponse.json(
       {

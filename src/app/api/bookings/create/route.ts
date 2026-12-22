@@ -5,7 +5,7 @@ import {
 } from "@/lib/booking";
 import { toErrorResponse } from "@/lib/api-errors";
 import { assertNoSecretsInPayload } from "@/lib/env";
-import { notifyBookingConfirmed } from "@/lib/notifications";
+import { notifyBookingConfirmed, runInBackground } from "@/lib/notifications";
 
 export async function POST(request: Request) {
   try {
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
 
     const { booking, pricing, created } = await createBooking(body);
     if (created) {
-      void notifyBookingConfirmed(booking);
+      runInBackground(notifyBookingConfirmed(booking));
     }
     const payload = {
       success: true,
